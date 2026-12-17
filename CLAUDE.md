@@ -9,6 +9,7 @@ Showcase data engineering: OLTP jaringan apotek fiktif (Postgres) → data wareh
 - `uv run python -m simulator [--days N] [--seed S] [--reset] [--extract-to data/pharmacy.duckdb]` — isi OLTP (DSN: `--dsn` atau env `PHARMACY_OLTP_DSN`), opsional extract tiap hari simulasi
 - `uv run python -m extract` — satu kali extract incremental ke DuckDB (`PHARMACY_DUCKDB_PATH`, bawaan `data/pharmacy.duckdb`)
 - `uv run dbt build --project-dir warehouse --profiles-dir warehouse` — model + tes dbt (jalankan dari root repo; path DuckDB relatif ke root)
+- `uv run python analysis/run.py [NN ...]` — jalankan analisis 1–9, tulis `analysis/results/`; analisis 10: `analysis/10_oltp_vs_star/compare.py` (butuh OLTP berisi simulasi seed yang sama)
 - `uv run pytest` — unit test; tes integrasi jalan bila env `PHARMACY_TEST_DSN` di-set (skema di database itu di-reset)
 - Laptop pemilik tidak punya Docker, tapi ada Postgres 14 dan 18 lokal di `C:\Program Files\PostgreSQL`. Untuk tes, buat cluster sementara dengan `initdb` di folder temp dan port lain, jangan memakai cluster milik pemilik.
 

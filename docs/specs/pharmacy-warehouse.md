@@ -216,6 +216,16 @@ Setiap file: pertanyaan bisnis, SQL, contoh hasil, dan satu-dua kalimat temuan.
 9. Dampak kasir offline: berapa persen penjualan masuk telat, dan seberapa besar laporan harian berubah setelah data telat masuk.
 10. **OLTP vs. star schema**: satu pertanyaan yang sama ditulis untuk keduanya, dibandingkan panjang query dan `EXPLAIN ANALYZE`-nya.
 
+### Implementasi (fase 6)
+
+- Satu file SQL per analisis di `analysis/`. Setiap file boleh berisi beberapa query; setiap query diawali komentar judul. `analysis/run.py` menjalankannya terhadap DuckDB dan menulis tabel markdown ke `analysis/results/` (format angka Indonesia, maksimal 40 baris).
+- Analisis 10 ada di `analysis/10_oltp_vs_star/`: `oltp.sql` (Postgres), `star.sql` (DuckDB), dan `compare.py`, yang mengukur waktu (median 5 kali), menyimpan `EXPLAIN ANALYZE` kedua sisi, dan membandingkan hasil per kategori. Perlu OLTP yang diisi simulasi dengan seed yang sama dengan warehouse.
+- Temuan ditulis di `analysis/README.md`. Temuan yang bergantung pada pola yang *tidak* dimodelkan simulator (elastisitas harga, musim pengiriman, perbedaan pola antar cabang) dinyatakan sebagai noise, bukan dijelaskan secara karangan.
+- Analisis 9 memakai riwayat versi di staging, bukan marts, untuk merekonstruksi apa yang terlihat di laporan pagi. Ini contoh nilai lapisan raw append-only.
+- Dua kesalahan analisis ditemukan saat memeriksa hasil, dan dicatat di temuan:
+  - PO stok awal (Desember 2024) tercampur ke Desember 2025, karena pengelompokan memakai bulan tanpa tahun.
+  - Laju jual gudang dianggap nol di rekomendasi transfer, padahal gudang memasok semua toko.
+
 ## 9. Pengujian
 
 - **Simulator**: pytest untuk invarian di bagian 5.
@@ -237,7 +247,7 @@ Setiap file: pertanyaan bisnis, SQL, contoh hasil, dan satu-dua kalimat temuan.
 - [ ] Simulasi dengan seed yang sama menghasilkan warehouse yang identik
 - [ ] Semua tes dbt dan pytest lulus di CI
 - [ ] ERD OLTP, diagram star schema, bus matrix, dan pernyataan grain ada di dokumen
-- [ ] 10 analisis di bagian 8 lengkap dengan hasil dan temuan
+- [x] 10 analisis di bagian 8 lengkap dengan hasil dan temuan
 - [ ] dbt docs ter-deploy sebagai situs statis
 - [ ] README menjelaskan cerita proyek dan keputusan desainnya dalam ≤ 5 menit baca
 

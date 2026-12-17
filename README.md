@@ -38,6 +38,12 @@ Lalu bangun warehouse (staging, versi SCD2, dimensi, fakta) beserta tesnya:
 uv run dbt build --project-dir warehouse --profiles-dir warehouse
 ```
 
+Analisis bisnis dan temuannya ada di [`analysis/`](analysis/README.md). Untuk menulis ulang hasilnya:
+
+```bash
+uv run python analysis/run.py
+```
+
 Tanpa `--extract-to` simulator hanya mengisi OLTP (±90 detik). Extract juga bisa dijalankan sendiri seperti job harian: `uv run python -m extract`. Seed yang sama menghasilkan data yang identik; `--reset` mengosongkan OLTP dan file DuckDB sebelum mulai.
 
 Tes:

@@ -2,12 +2,26 @@
 
 | Tanggal | PR | Perubahan | Spesifikasi / ADR |
 | --- | --- | --- | --- |
+| 2026-12-17 | – | Fase 6: 10 analisis bisnis dan perbandingan OLTP vs star schema | [spesifikasi §8](docs/specs/pharmacy-warehouse.md#8-analisis-analysis), [temuan](analysis/README.md) |
 | 2026-12-17 | – | Fase 5: empat tabel fakta dan tes rekonsiliasi | [spesifikasi §7](docs/specs/pharmacy-warehouse.md#7-warehouse-dbt) |
 | 2026-12-17 | – | Fase 4: dbt staging, versi SCD2, dimensi | [spesifikasi §7](docs/specs/pharmacy-warehouse.md#7-warehouse-dbt), [ADR 0005](docs/adr/0005-konvensi-kunci-dan-rentang-dimensi.md) |
 | 2026-12-17 | – | Fase 3: extract incremental OLTP → DuckDB raw | [spesifikasi §6](docs/specs/pharmacy-warehouse.md#6-extract), [ADR 0004](docs/adr/0004-raw-append-only-dan-scd2-dari-raw.md) |
 | 2026-12-17 | – | Fase 2: simulator data apotek + pytest invarian | [spesifikasi §5](docs/specs/pharmacy-warehouse.md#5-simulator), [ADR 0003](docs/adr/0003-data-sintetis-dengan-jam-simulasi.md) |
 | 2026-12-17 | – | Fase 1: skema OLTP Postgres, Docker Compose, smoke test, ERD | [spesifikasi §4](docs/specs/pharmacy-warehouse.md#4-oltp-postgres-skema-pharmacy) |
 | 2026-12-17 | – | Fondasi dokumen proyek | [spesifikasi](docs/specs/pharmacy-warehouse.md), ADR [0001](docs/adr/0001-stack-postgres-duckdb-dbt.md)–[0004](docs/adr/0004-raw-append-only-dan-scd2-dari-raw.md) |
+
+## 2026-12-17 — Fase 6: analisis
+
+### Ditambah
+
+- `analysis/01`–`09`: SQL analisis di atas marts (stok mendekati kedaluwarsa, kerugian kedaluwarsa per supplier, kinerja supplier, margin sebelum/sesudah kenaikan harga, retensi kohort, RFM, rekomendasi transfer, resep dan jam sibuk, dampak kasir offline).
+- `analysis/10_oltp_vs_star/`: pertanyaan yang sama di OLTP Postgres dan star schema DuckDB, dengan pengukuran waktu, `EXPLAIN ANALYZE`, dan perbandingan hasil.
+- `analysis/run.py`: menjalankan analisis dan menulis hasil ke `analysis/results/`.
+- `analysis/README.md`: temuan setiap analisis, termasuk batas data sintetis.
+
+### Diubah
+
+- Spesifikasi §8: catatan implementasi; kriteria selesai "10 analisis" dicentang.
 
 ## 2026-12-17 — Fase 5: fakta
 
