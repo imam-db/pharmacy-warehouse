@@ -2,8 +2,22 @@
 
 | Tanggal | PR | Perubahan | Spesifikasi / ADR |
 | --- | --- | --- | --- |
+| 2026-12-17 | – | Fase 2: simulator data apotek + pytest invarian | [spesifikasi §5](docs/specs/pharmacy-warehouse.md#5-simulator), [ADR 0003](docs/adr/0003-data-sintetis-dengan-jam-simulasi.md) |
 | 2026-12-17 | – | Fase 1: skema OLTP Postgres, Docker Compose, smoke test, ERD | [spesifikasi §4](docs/specs/pharmacy-warehouse.md#4-oltp-postgres-skema-pharmacy) |
 | 2026-12-17 | – | Fondasi dokumen proyek | [spesifikasi](docs/specs/pharmacy-warehouse.md), ADR [0001](docs/adr/0001-stack-postgres-duckdb-dbt.md)–[0004](docs/adr/0004-raw-append-only-dan-scd2-dari-raw.md) |
+
+## 2026-12-17 — Fase 2: simulator
+
+### Ditambah
+
+- Paket `simulator/` (`uv run python -m simulator`): mengisi OLTP dengan data satu tahun yang deterministik per seed: penjualan (resep/non-resep, member, diskon tier, pembayaran terpisah), kasir offline dengan sinkron telat, void, FEFO per batch, transfer gudang → cabang, siklus PO (terlambat, kurang kirim, batal, bayar), kedaluwarsa, rusak/hilang, stock opname, kenaikan harga, reklasifikasi produk, mutasi karyawan, perubahan dan penghapusan member.
+- Katalog ±130 produk generik dari ±80 zat aktif, 6 supplier dengan profil keandalan berbeda.
+- `pyproject.toml` + `uv.lock` (psycopg 3, pytest).
+- Tes: unit test alokasi FEFO; tes integrasi (butuh `PHARMACY_TEST_DSN`) untuk determinisme seed, ledger stok = `stock_batch`, obat resep ↔ resep, total pembayaran = total transaksi, tidak menjual batch kedaluwarsa, `updated_at ≥ created_at`, dan munculnya semua fenomena yang dijadwalkan.
+
+### Diubah
+
+- Spesifikasi §5: detail implementasi, kebijakan stok, dan hasil kalibrasi; skala produk disesuaikan menjadi ±130.
 
 ## 2026-12-17 — Fase 1: skema OLTP
 

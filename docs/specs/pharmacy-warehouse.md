@@ -86,7 +86,7 @@ Per hari simulasi:
 
 1. Penjualan dengan pola jam sibuk, hari kerja vs. akhir pekan, dan musim (mis. obat batuk-pilek naik di musim hujan).
 2. Sebagian penjualan memakai resep; obat golongan keras ke atas selalu dengan resep.
-3. Kasir offline: peluang kecil per cabang per hari; transaksinya tersinkron 1–48 jam kemudian (`synced_at`, `updated_at`). Sesekali transaksi dibatalkan (void) di hari yang sama atau esoknya, sehingga baris lama berubah dan harus terambil ulang oleh extract.
+3. Kasir offline: peluang kecil per cabang per hari; transaksinya tersinkron 1–48 jam kemudian (`synced_at`, `updated_at`). Sesekali transaksi dibatalkan (void) esok harinya, sehingga baris lama berubah dan harus terambil ulang oleh extract.
 4. Member baru, perubahan kota/tier member, sesekali member dihapus (soft delete).
 5. Kenaikan harga produk (beberapa kali sepanjang simulasi), sesekali produk pindah kategori.
 6. Mutasi karyawan antar cabang.
@@ -96,7 +96,18 @@ Per hari simulasi:
 
 Invarian yang diuji (pytest): stok tidak pernah negatif, FEFO dipatuhi, obat resep selalu punya `prescription_id`, total `payment` = total `sale`, `synced_at ≥ sold_at`.
 
-Skala bawaan: 365 hari, ±400 produk, ±8.000 member, ±300.000 baris `sale_line`. Bisa diperkecil untuk CI (`--days 60`).
+Skala bawaan: 365 hari, ±130 produk, ±8.000 member, ±335.000 baris `sale_line`. Bisa diperkecil untuk CI (`--days 60`).
+
+### Implementasi (fase 2)
+
+- Paket `simulator/` (Python, uv). Jalankan: `uv run python -m simulator --days 365 --seed 42 [--reset]`. DSN dari `--dsn` atau env `PHARMACY_OLTP_DSN`.
+- Data referensi (kota, cabang, supplier, ±80 zat aktif generik dengan variannya, daftar nama) ditulis sendiri di `simulator/catalog.py`, tanpa library pembuat data palsu, supaya hasilnya tidak berubah karena versi library.
+- Satu `random.Random(seed)` untuk semua keputusan. Id baris diisi simulator secara eksplisit; sequence identity disamakan di akhir.
+- Setiap hari ditulis dalam satu transaksi: insert lewat `COPY`, update lewat `executemany`. Update yang harus mendahului insert (menutup harga lama sebelum harga baru) ditandai khusus.
+- **Kasir offline**: transaksinya ditahan di memori dan baru ditulis saat kasir tersambung (`synced_at`), jadi extract di hari transaksi memang belum bisa melihatnya. Stok fisik (`stock_batch`) sudah berkurang saat transaksi. Episode offline tidak dimulai di 3 hari terakhir, sehingga semua transaksi sudah tersinkron di akhir simulasi.
+- **Permintaan**: popularitas zat aktif × varian (varian berikutnya makin jarang) × afinitas produk per cabang (lognormal) × musim hujan (November–Maret) untuk kategori tertentu. Jumlah transaksi per cabang mengikuti ukuran cabang dan hari (Sabtu ramai, Minggu sepi).
+- **Kebijakan stok**: cabang memesan ulang bila stok + kiriman di jalan < 7 hari permintaan, minimal 1 boks (10 unit); gudang memesan ke supplier minimal 1 karton (100 unit); batch yang kedaluwarsa < 30 hari lagi tidak dikirim ke cabang. Umur simpan: padat 18–36 bulan, cair/tetes/krim 8–16 bulan, batch short-dated 3–7 bulan.
+- **Kalibrasi** (seed 42, 365 hari): 200 rb transaksi, 335 rb baris, 82 kejadian kedaluwarsa (±0,1% omzet, terbesar dari PBF-04 yang paling sering mengirim batch short-dated), ±900 void, ±5.400 transaksi offline, 81 kenaikan harga, 12 mutasi karyawan. Waktu jalan ±90 detik.
 
 ## 6. Extract
 

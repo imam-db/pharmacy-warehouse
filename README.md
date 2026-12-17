@@ -24,14 +24,24 @@ Dari database operasional jaringan apotek ke data warehouse star schema: **Postg
 
 ## Menjalankan
 
-Saat ini tersedia lapisan OLTP:
+Saat ini tersedia OLTP dan simulatornya. Butuh Docker dan [uv](https://docs.astral.sh/uv/).
 
 ```bash
-docker compose up -d          # Postgres 16 di localhost:5433, skema dibuat otomatis
-docker compose exec -T oltp psql -U pharmacy -d pharmacy -v ON_ERROR_STOP=1 < oltp/smoke_test.sql
+docker compose up -d                          # Postgres 16 di localhost:5433, skema dibuat otomatis
+uv sync
+uv run python -m simulator --days 365 --seed 42   # ±90 detik, ±335 rb baris penjualan
 ```
 
-Tanpa Docker: jalankan `oltp/schema.sql` lalu `oltp/smoke_test.sql` dengan `psql` ke Postgres 16+ mana pun. ERD ada di [docs/erd-oltp.md](docs/erd-oltp.md).
+Simulasi selalu mulai dari database kosong; tambahkan `--reset` untuk menghapus isi sebelumnya. Seed yang sama menghasilkan data yang identik.
+
+Tes:
+
+```bash
+uv run pytest                                  # unit test saja
+PHARMACY_TEST_DSN=postgresql://pharmacy:pharmacy@localhost:5433/pharmacy uv run pytest   # + tes integrasi (skema di-reset!)
+```
+
+Tanpa Docker: arahkan `PHARMACY_OLTP_DSN` ke Postgres 16+ mana pun. ERD ada di [docs/erd-oltp.md](docs/erd-oltp.md).
 
 ## Stack
 
