@@ -1,0 +1,21 @@
+version: 2
+
+models:
+  - name: int_product_versions
+    description: Rentang SCD2 produk dari gabungan riwayat atribut produk dan riwayat harga.
+    data_tests:
+      - scd2_valid:
+          arguments:
+            natural_key: product_id
+  - name: int_member_versions
+    description: Rentang SCD2 member (kota, tier, status hapus).
+    data_tests:
+      - scd2_valid:
+          arguments:
+            natural_key: member_id
+  - name: int_employee_versions
+    description: Rentang SCD2 karyawan (cabang, peran).
+    data_tests:
+      - scd2_valid:
+          arguments:
+            natural_key: employee_id

@@ -1,0 +1,128 @@
+version: 2
+
+models:
+  - name: dim_product
+    description: >
+      Produk, SCD Type 2. Versi baru dibuat saat nama, kategori, golongan obat, status resep,
+      harga jual, atau status hapus berubah. Titik perubahan berasal dari riwayat baris
+      `product` di raw dan rentang `product_price` di OLTP.
+    data_tests:
+      - scd2_valid:
+          arguments:
+            natural_key: product_id
+    columns:
+      - name: product_key
+        description: Surrogate key versi (md5 dari product_id dan valid_from).
+        data_tests: [unique, not_null]
+      - name: product_id
+        description: Kunci natural dari OLTP.
+        data_tests: [not_null]
+      - name: category_name
+        description: Kategori terapi yang berlaku di versi ini.
+        data_tests: [not_null]
+      - name: drug_class
+        description: Golongan obat (bebas, bebas terbatas, keras, psikotropika, narkotika).
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["bebas", "bebas_terbatas", "keras", "psikotropika", "narkotika"]
+      - name: unit_price
+        description: Harga jual per satuan yang berlaku di versi ini.
+        data_tests: [not_null]
+      - name: valid_from
+        description: Awal masa berlaku versi (inklusif).
+      - name: valid_to
+        description: Akhir masa berlaku versi (eksklusif); versi aktif berakhir 9999-12-31.
+      - name: is_current
+        description: True untuk versi yang berlaku sekarang.
+
+  - name: dim_member
+    description: >
+      Member, SCD Type 2 untuk kota domisili, tier, dan status hapus; atribut identitas
+      memakai nilai terbaru. Baris `member_key = '-1'` mewakili pembeli non-member.
+    data_tests:
+      - scd2_valid:
+          arguments:
+            natural_key: member_id
+    columns:
+      - name: member_key
+        description: Surrogate key versi; '-1' untuk non-member.
+        data_tests: [unique, not_null]
+      - name: member_id
+        description: Kunci natural; -1 untuk non-member.
+        data_tests: [not_null]
+      - name: member_tier
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["basic", "silver", "gold"]
+      - name: cohort_month
+        description: Bulan pendaftaran (WIB), untuk analisis retensi kohort.
+      - name: is_deleted
+        description: True di versi setelah member dihapus (soft delete di OLTP).
+
+  - name: dim_employee
+    description: Karyawan, SCD Type 2 untuk cabang penempatan dan peran.
+    data_tests:
+      - scd2_valid:
+          arguments:
+            natural_key: employee_id
+    columns:
+      - name: employee_key
+        data_tests: [unique, not_null]
+      - name: employee_role
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["pharmacist", "assistant_pharmacist", "cashier", "warehouse_staff"]
+      - name: branch_code
+        description: Cabang penempatan yang berlaku di versi ini.
+        data_tests: [not_null]
+
+  - name: dim_branch
+    description: Cabang apotek dan gudang pusat, SCD Type 1.
+    columns:
+      - name: branch_key
+        data_tests: [unique, not_null]
+      - name: branch_code
+        data_tests: [unique, not_null]
+
+  - name: dim_supplier
+    description: Supplier (pedagang besar farmasi), SCD Type 1.
+    columns:
+      - name: supplier_key
+        data_tests: [unique, not_null]
+      - name: supplier_code
+        data_tests: [unique, not_null]
+
+  - name: dim_batch
+    description: >
+      Batch (lot) dari supplier, SCD Type 1. `shelf_days_at_receipt` = sisa umur simpan saat
+      batch pertama kali diterima; `is_short_dated` menandai batch dengan sisa < 210 hari.
+    columns:
+      - name: batch_key
+        data_tests: [unique, not_null]
+      - name: batch_id
+        data_tests: [unique, not_null]
+      - name: expiry_date
+        data_tests: [not_null]
+      - name: received_date
+        description: Tanggal (WIB) batch pertama kali diterima di gudang.
+        data_tests: [not_null]
+
+  - name: dim_date
+    description: Kalender WIB dengan hari libur nasional dan musim hujan (November–Maret).
+    columns:
+      - name: date_key
+        description: Tanggal dalam format yyyymmdd.
+        data_tests: [unique, not_null]
+      - name: date_day
+        data_tests: [unique, not_null]
+
+  - name: dim_sale_profile
+    description: >
+      Junk dimension per transaksi: metode bayar (atau "split"), dengan/tanpa resep,
+      member/umum, dan telat sinkron (> 1 jam setelah transaksi).
+    columns:
+      - name: sale_profile_key
+        data_tests: [unique, not_null]

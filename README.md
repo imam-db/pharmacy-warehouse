@@ -32,6 +32,12 @@ uv sync
 uv run python -m simulator --reset --extract-to data/pharmacy.duckdb   # ±5 menit: 1 tahun data + extract tiap malam
 ```
 
+Lalu bangun warehouse (staging, versi SCD2, dimensi) beserta tesnya:
+
+```bash
+uv run dbt build --project-dir warehouse --profiles-dir warehouse
+```
+
 Tanpa `--extract-to` simulator hanya mengisi OLTP (±90 detik). Extract juga bisa dijalankan sendiri seperti job harian: `uv run python -m extract`. Seed yang sama menghasilkan data yang identik; `--reset` mengosongkan OLTP dan file DuckDB sebelum mulai.
 
 Tes:

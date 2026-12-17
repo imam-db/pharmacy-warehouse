@@ -8,3 +8,4 @@ Catatan **kenapa** keputusan besar diambil. ADR yang sudah diterima tidak diubah
 | [0002](0002-pemodelan-dimensional-kimball.md) | Pemodelan dimensional Kimball (star schema) untuk lapisan marts | Diterima | 2026-12-17 |
 | [0003](0003-data-sintetis-dengan-jam-simulasi.md) | Data sintetis dari simulator dengan jam simulasi dan seed tetap | Diterima | 2026-12-17 |
 | [0004](0004-raw-append-only-dan-scd2-dari-raw.md) | Lapisan raw append-only, dan SCD2 dibangun dari riwayat raw | Diterima | 2026-12-17 |
+| [0005](0005-konvensi-kunci-dan-rentang-dimensi.md) | Konvensi kunci dan rentang waktu dimensi | Diterima | 2026-12-17 |

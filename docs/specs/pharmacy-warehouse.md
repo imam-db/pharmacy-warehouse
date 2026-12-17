@@ -1,6 +1,6 @@
 # Spesifikasi: Pharmacy Warehouse (OLTP → data warehouse)
 
-Status: **Draf** · Dibuat: 2026-12-17 · ADR terkait: [0001](../adr/0001-stack-postgres-duckdb-dbt.md), [0002](../adr/0002-pemodelan-dimensional-kimball.md), [0003](../adr/0003-data-sintetis-dengan-jam-simulasi.md), [0004](../adr/0004-raw-append-only-dan-scd2-dari-raw.md)
+Status: **Draf** · Dibuat: 2026-12-17 · ADR terkait: [0001](../adr/0001-stack-postgres-duckdb-dbt.md), [0002](../adr/0002-pemodelan-dimensional-kimball.md), [0003](../adr/0003-data-sintetis-dengan-jam-simulasi.md), [0004](../adr/0004-raw-append-only-dan-scd2-dari-raw.md), [0005](../adr/0005-konvensi-kunci-dan-rentang-dimensi.md)
 
 ## 1. Tujuan
 
@@ -132,7 +132,7 @@ Skala bawaan: 365 hari, ±130 produk, ±8.000 member, ±335.000 baris `sale_line
 
 | Lapisan | Materialisasi | Isi |
 | --- | --- | --- |
-| `staging/stg_*` | view | rename, cast, satu model per tabel raw; `stg_*_latest` mengambil versi terakhir per kunci |
+| `staging/stg_*` | view | rename dan kolom turunan sederhana, satu model per tabel raw; semua versi tanpa duplikat, dengan `version_no` dan `is_latest` (versi terakhir per kunci) |
 | `intermediate/int_*` | view/table | riwayat versi (`int_*_versions`), ledger pergerakan stok, alokasi biaya batch |
 | `marts/` | table / incremental | dimensi dan fakta |
 
@@ -149,7 +149,18 @@ Skala bawaan: 365 hari, ±130 produk, ±8.000 member, ±335.000 baris `sale_line
 | `dim_batch` | SCD1 | `batch_key` | no. batch, produk, supplier, tanggal kedaluwarsa, biaya per unit |
 | `dim_sale_profile` | junk | `sale_profile_key` | metode bayar, dengan/tanpa resep, member/non-member, disinkron telat |
 
-Versi SCD2 dibangun dari riwayat di raw (bukan dbt snapshot), supaya warehouse bisa dibangun ulang dari nol dengan hasil yang sama (ADR 0004). Pelanggan non-member memakai baris anggota khusus `-1` ("Bukan member").
+Versi SCD2 dibangun dari riwayat di raw (bukan dbt snapshot), supaya warehouse bisa dibangun ulang dari nol dengan hasil yang sama (ADR 0004). Pelanggan non-member memakai baris anggota khusus `-1` ("Bukan member"). Konvensi kunci dan rentang waktu: ADR 0005.
+
+### Implementasi dimensi (fase 4)
+
+- Proyek dbt di `warehouse/` (dbt-core 1.12 + dbt-duckdb), dijalankan dari root repo: `uv run dbt build --project-dir warehouse --profiles-dir warehouse`. File DuckDB sama dengan tujuan extract (`PHARMACY_DUCKDB_PATH`, bawaan `data/pharmacy.duckdb`). Schema hasil: `staging`, `intermediate`, `marts`, `reference` (seed).
+- **Staging**: macro `raw_versions` membuang versi ganda dari raw (bila extract mengulang rentang), lalu menambah `version_no` dan `is_latest`.
+- **SCD2**: macro `scd2_ranges` mengubah deretan state menjadi rentang `[valid_from, valid_to)` dan memadatkan state berurutan yang atribut terlacaknya sama. `int_product_versions` menggabungkan dua sumber riwayat (versi baris `product` dan rentang `product_price`) dengan **ASOF JOIN** DuckDB. Atribut yang dilacak: produk (nama, kategori, golongan, wajib resep, harga, status hapus), member (kota, tier, status hapus), karyawan (cabang, peran). Atribut lain memakai nilai terbaru.
+- **`dim_batch`** menambah `received_date`, `shelf_days_at_receipt`, dan `is_short_dated` (sisa umur < 210 hari saat diterima) untuk analisis supplier.
+- **`dim_date`**: 2024–2026 dengan nama hari/bulan bahasa Indonesia, akhir pekan, musim hujan, dan hari libur nasional 2025 dari seed `id_public_holidays`.
+- **`dim_sale_profile`**: 40 kombinasi (5 metode bayar termasuk `split` × resep × member × telat sinkron > 1 jam). Kuncinya dibuat dengan macro `sale_profile_key` yang nanti dipakai juga oleh fakta.
+- **Tes**: generic `not_null`/`unique`/`accepted_values`/`relationships`. Ada dua tes generik buatan sendiri: `unique_combination` dan `scd2_valid` (tanpa celah, tanpa tumpang tindih, tepat satu versi aktif). Dua tes singular memastikan versi aktif `dim_product` dan `dim_member` sama dengan state terbaru di sumber.
+- **Hasil** (seed 42, setahun): 162 node lulus. `dim_product` 221 versi untuk 134 produk (87 versi tambahan = 81 kenaikan harga + 6 reklasifikasi), `dim_member` 9.647 versi untuk 8.157 member, `dim_employee` 12 versi tambahan = 12 mutasi.
 
 ### Fakta dan grain
 

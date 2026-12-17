@@ -2,10 +2,28 @@
 
 | Tanggal | PR | Perubahan | Spesifikasi / ADR |
 | --- | --- | --- | --- |
+| 2026-12-17 | – | Fase 4: dbt staging, versi SCD2, dimensi | [spesifikasi §7](docs/specs/pharmacy-warehouse.md#7-warehouse-dbt), [ADR 0005](docs/adr/0005-konvensi-kunci-dan-rentang-dimensi.md) |
 | 2026-12-17 | – | Fase 3: extract incremental OLTP → DuckDB raw | [spesifikasi §6](docs/specs/pharmacy-warehouse.md#6-extract), [ADR 0004](docs/adr/0004-raw-append-only-dan-scd2-dari-raw.md) |
 | 2026-12-17 | – | Fase 2: simulator data apotek + pytest invarian | [spesifikasi §5](docs/specs/pharmacy-warehouse.md#5-simulator), [ADR 0003](docs/adr/0003-data-sintetis-dengan-jam-simulasi.md) |
 | 2026-12-17 | – | Fase 1: skema OLTP Postgres, Docker Compose, smoke test, ERD | [spesifikasi §4](docs/specs/pharmacy-warehouse.md#4-oltp-postgres-skema-pharmacy) |
 | 2026-12-17 | – | Fondasi dokumen proyek | [spesifikasi](docs/specs/pharmacy-warehouse.md), ADR [0001](docs/adr/0001-stack-postgres-duckdb-dbt.md)–[0004](docs/adr/0004-raw-append-only-dan-scd2-dari-raw.md) |
+
+## 2026-12-17 — Fase 4: dimensi
+
+### Ditambah
+
+- Proyek dbt `warehouse/` (dbt-core 1.12, dbt-duckdb) dengan profil DuckDB lokal dan nama schema apa adanya.
+- Staging untuk 21 tabel raw: semua versi tanpa duplikat, `version_no`, `is_latest`, beserta tes kunci, nilai yang diterima, dan relasi.
+- Intermediate `int_product_versions` (ASOF JOIN riwayat produk + harga), `int_member_versions`, `int_employee_versions`.
+- Dimensi `dim_product`, `dim_member`, `dim_employee` (SCD2), `dim_branch`, `dim_supplier`, `dim_batch` (SCD1), `dim_date`, `dim_sale_profile` (junk).
+- Macro `raw_versions`, `scd2_ranges`, `effective_from`, `to_local`, `date_key`, `version_key`, `sale_profile_key`; tes generik `unique_combination` dan `scd2_valid`; dua tes singular (versi aktif = sumber).
+- Seed `id_public_holidays` (libur nasional 2025).
+- ADR 0005: konvensi surrogate key hash, rentang `[valid_from, valid_to)` dengan akhir 9999-12-31, waktu berlaku = waktu perubahan bisnis.
+- Dependensi `dbt-core`, `dbt-duckdb`.
+
+### Diubah
+
+- Spesifikasi §7: staging memakai flag `is_latest` (bukan model `stg_*_latest` terpisah); detail implementasi dimensi dan hasilnya.
 
 ## 2026-12-17 — Fase 3: extract
 

@@ -1,0 +1,425 @@
+version: 2
+
+models:
+  - name: stg_city
+    description: "Kota dan provinsi. Semua versi dari raw, tanpa duplikat."
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [city_id, updated_at]
+    columns:
+      - name: city_id
+        data_tests:
+          - not_null
+          - unique:
+              config:
+                where: is_latest
+  - name: stg_branch
+    description: "Cabang apotek dan gudang pusat. Semua versi dari raw, tanpa duplikat."
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [branch_id, updated_at]
+    columns:
+      - name: branch_id
+        data_tests:
+          - not_null
+          - unique:
+              config:
+                where: is_latest
+      - name: branch_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["store", "warehouse"]
+      - name: city_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_city')
+                field: city_id
+              config:
+                where: is_latest
+  - name: stg_employee
+    description: "Karyawan; branch_id berubah saat mutasi. Semua versi dari raw, tanpa duplikat."
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [employee_id, updated_at]
+    columns:
+      - name: employee_id
+        data_tests:
+          - not_null
+          - unique:
+              config:
+                where: is_latest
+      - name: branch_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_branch')
+                field: branch_id
+              config:
+                where: is_latest
+      - name: employee_role
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["pharmacist", "assistant_pharmacist", "cashier", "warehouse_staff"]
+  - name: stg_product_category
+    description: "Kategori terapi produk. Semua versi dari raw, tanpa duplikat."
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [category_id, updated_at]
+    columns:
+      - name: category_id
+        data_tests:
+          - not_null
+          - unique:
+              config:
+                where: is_latest
+  - name: stg_product
+    description: "Produk (nama generik); category_id bisa berubah. Semua versi dari raw, tanpa duplikat."
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [product_id, updated_at]
+    columns:
+      - name: product_id
+        data_tests:
+          - not_null
+          - unique:
+              config:
+                where: is_latest
+      - name: category_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_product_category')
+                field: category_id
+              config:
+                where: is_latest
+      - name: drug_class
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["bebas", "bebas_terbatas", "keras", "psikotropika", "narkotika"]
+  - name: stg_product_price
+    description: "Riwayat harga jual; valid_to NULL = harga aktif. Semua versi dari raw, tanpa duplikat."
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [price_id, updated_at]
+    columns:
+      - name: price_id
+        data_tests:
+          - not_null
+          - unique:
+              config:
+                where: is_latest
+      - name: product_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_product')
+                field: product_id
+              config:
+                where: is_latest
+  - name: stg_supplier
+    description: "Supplier (PBF). Semua versi dari raw, tanpa duplikat."
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [supplier_id, updated_at]
+    columns:
+      - name: supplier_id
+        data_tests:
+          - not_null
+          - unique:
+              config:
+                where: is_latest
+  - name: stg_member
+    description: "Member; kota dan tier bisa berubah, soft delete lewat deleted_at. Semua versi dari raw, tanpa duplikat."
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [member_id, updated_at]
+    columns:
+      - name: member_id
+        data_tests:
+          - not_null
+          - unique:
+              config:
+                where: is_latest
+      - name: city_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_city')
+                field: city_id
+              config:
+                where: is_latest
+      - name: member_tier
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["basic", "silver", "gold"]
+  - name: stg_purchase_order
+    description: "Purchase order ke supplier. Semua versi dari raw, tanpa duplikat."
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [po_id, updated_at]
+    columns:
+      - name: po_id
+        data_tests:
+          - not_null
+          - unique:
+              config:
+                where: is_latest
+      - name: po_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["draft", "ordered", "partially_received", "received", "paid", "cancelled"]
+  - name: stg_purchase_order_line
+    description: "Baris purchase order. Semua versi dari raw, tanpa duplikat."
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [po_line_id, updated_at]
+    columns:
+      - name: po_line_id
+        data_tests:
+          - not_null
+          - unique:
+              config:
+                where: is_latest
+      - name: po_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_purchase_order')
+                field: po_id
+              config:
+                where: is_latest
+  - name: stg_batch
+    description: "Lot dari supplier: nomor batch, kedaluwarsa, biaya per unit. Semua versi dari raw, tanpa duplikat."
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [batch_id, updated_at]
+    columns:
+      - name: batch_id
+        data_tests:
+          - not_null
+          - unique:
+              config:
+                where: is_latest
+      - name: product_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_product')
+                field: product_id
+              config:
+                where: is_latest
+  - name: stg_goods_receipt
+    description: "Penerimaan barang dari supplier. Semua versi dari raw, tanpa duplikat."
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [receipt_id, updated_at]
+    columns:
+      - name: receipt_id
+        data_tests:
+          - not_null
+          - unique:
+              config:
+                where: is_latest
+  - name: stg_goods_receipt_line
+    description: "Baris penerimaan barang; setiap baris membawa satu batch. Semua versi dari raw, tanpa duplikat."
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [receipt_line_id, updated_at]
+    columns:
+      - name: receipt_line_id
+        data_tests:
+          - not_null
+          - unique:
+              config:
+                where: is_latest
+      - name: batch_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_batch')
+                field: batch_id
+              config:
+                where: is_latest
+  - name: stg_stock_batch
+    description: "Stok per cabang per batch (state; riwayat ada di versi raw). Semua versi dari raw, tanpa duplikat."
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [stock_batch_id, updated_at]
+    columns:
+      - name: stock_batch_id
+        data_tests:
+          - not_null
+          - unique:
+              config:
+                where: is_latest
+      - name: batch_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_batch')
+                field: batch_id
+              config:
+                where: is_latest
+  - name: stg_stock_transfer
+    description: "Transfer stok dari gudang ke cabang. Semua versi dari raw, tanpa duplikat."
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [transfer_id, updated_at]
+    columns:
+      - name: transfer_id
+        data_tests:
+          - not_null
+          - unique:
+              config:
+                where: is_latest
+      - name: transfer_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["in_transit", "received", "cancelled"]
+  - name: stg_stock_transfer_line
+    description: "Baris transfer stok per batch. Semua versi dari raw, tanpa duplikat."
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [transfer_line_id, updated_at]
+    columns:
+      - name: transfer_line_id
+        data_tests:
+          - not_null
+          - unique:
+              config:
+                where: is_latest
+  - name: stg_stock_adjustment
+    description: "Penyesuaian stok: rusak, hilang, kedaluwarsa, stock opname. Semua versi dari raw, tanpa duplikat."
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [adjustment_id, updated_at]
+    columns:
+      - name: adjustment_id
+        data_tests:
+          - not_null
+          - unique:
+              config:
+                where: is_latest
+      - name: adjustment_reason
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["damaged", "lost", "expired", "opname"]
+  - name: stg_prescription
+    description: "Resep dokter yang ditebus. Semua versi dari raw, tanpa duplikat."
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [prescription_id, updated_at]
+    columns:
+      - name: prescription_id
+        data_tests:
+          - not_null
+          - unique:
+              config:
+                where: is_latest
+  - name: stg_sale
+    description: "Transaksi kasir; synced_at > sold_at untuk kasir yang sempat offline. Semua versi dari raw, tanpa duplikat."
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [sale_id, updated_at]
+    columns:
+      - name: sale_id
+        data_tests:
+          - not_null
+          - unique:
+              config:
+                where: is_latest
+      - name: branch_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_branch')
+                field: branch_id
+              config:
+                where: is_latest
+      - name: sale_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["completed", "voided"]
+  - name: stg_sale_line
+    description: "Baris transaksi; produk diturunkan dari batch. Semua versi dari raw, tanpa duplikat."
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [sale_line_id, updated_at]
+    columns:
+      - name: sale_line_id
+        data_tests:
+          - not_null
+          - unique:
+              config:
+                where: is_latest
+      - name: sale_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_sale')
+                field: sale_id
+              config:
+                where: is_latest
+      - name: batch_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_batch')
+                field: batch_id
+              config:
+                where: is_latest
+  - name: stg_payment
+    description: "Pembayaran; satu transaksi bisa dibayar dengan lebih dari satu metode. Semua versi dari raw, tanpa duplikat."
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [payment_id, updated_at]
+    columns:
+      - name: payment_id
+        data_tests:
+          - not_null
+          - unique:
+              config:
+                where: is_latest
+      - name: sale_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_sale')
+                field: sale_id
+              config:
+                where: is_latest
+      - name: payment_method
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["cash", "qris", "debit", "ewallet"]

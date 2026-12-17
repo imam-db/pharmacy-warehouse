@@ -1,0 +1,14 @@
+version: 2
+
+seeds:
+  - name: id_public_holidays
+    description: >
+      Hari libur nasional Indonesia 2025 menurut SKB 3 Menteri, tanpa cuti bersama.
+      Perluas bila rentang simulasi melewati 2025.
+    config:
+      column_types:
+        holiday_date: date
+        holiday_name: varchar
+    columns:
+      - name: holiday_date
+        data_tests: [unique, not_null]
