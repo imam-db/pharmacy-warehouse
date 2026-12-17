@@ -15,6 +15,9 @@
     from (
         select *
         from {{ source('raw', table_name) }}
+        -- max_extract_batch: bangun warehouse seolah-olah hanya extract s.d. batch ini yang sudah
+        -- jalan (dipakai untuk menguji model incremental terhadap full refresh).
+        where _batch_id <= {{ var('max_extract_batch', 999999999) }}
         qualify row_number() over (partition by {{ key }}, updated_at order by _batch_id) = 1
     )
 {%- endmacro %}

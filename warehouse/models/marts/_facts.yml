@@ -1,0 +1,161 @@
+version: 2
+
+# Definisi foreign key yang dipakai ulang di beberapa fakta (YAML anchor).
+anchors:
+  - &fk_branch
+    name: branch_key
+    data_tests:
+      - not_null
+      - relationships:
+          arguments: {to: ref('dim_branch'), field: branch_key}
+  - &fk_product
+    name: product_key
+    description: Versi produk yang berlaku saat kejadian (SCD2).
+    data_tests:
+      - not_null
+      - relationships:
+          arguments: {to: ref('dim_product'), field: product_key}
+  - &fk_batch
+    name: batch_key
+    data_tests:
+      - not_null
+      - relationships:
+          arguments: {to: ref('dim_batch'), field: batch_key}
+  - &fk_supplier
+    name: supplier_key
+    data_tests:
+      - not_null
+      - relationships:
+          arguments: {to: ref('dim_supplier'), field: supplier_key}
+
+models:
+  - name: fct_sales_line
+    description: >
+      Transaction fact penjualan. **Grain: satu baris item di satu transaksi kasir.**
+      Dimensi SCD2 dipilih berdasarkan waktu transaksi. Transaksi void tetap ada
+      (`is_voided = true`); filter `not is_voided` untuk angka penjualan. Incremental
+      berdasarkan waktu extract (`source_extracted_at`) dengan jendela 3 hari.
+    columns:
+      - name: sale_line_id
+        description: Kunci natural baris transaksi (OLTP), juga unique key incremental.
+        data_tests: [unique, not_null]
+      - name: date_key
+        description: Tanggal transaksi (WIB).
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_date'), field: date_key}
+      - *fk_branch
+      - *fk_product
+      - *fk_batch
+      - name: member_key
+        description: Versi member saat transaksi; '-1' untuk non-member.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_member'), field: member_key}
+      - name: cashier_key
+        description: Versi kasir saat transaksi (cabang kasir tercatat sesuai mutasi).
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_employee'), field: employee_key}
+      - name: sale_profile_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_sale_profile'), field: sale_profile_key}
+      - name: net_amount
+        description: qty × unit_price − discount_amount.
+      - name: cogs_amount
+        description: Harga pokok = qty × biaya per unit batch yang dijual (FEFO).
+      - name: gross_margin_amount
+        description: net_amount − cogs_amount.
+
+  - name: fct_stock_daily
+    description: >
+      Periodic snapshot stok. **Grain: satu batch di satu cabang pada akhir satu hari (WIB)**,
+      hanya posisi dengan stok > 0. Diisi dari riwayat versi `stock_batch` di raw.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [date_key, branch_key, batch_key]
+    columns:
+      - name: date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_date'), field: date_key}
+      - *fk_branch
+      - *fk_product
+      - *fk_batch
+      - *fk_supplier
+      - name: qty_on_hand
+        data_tests: [not_null]
+      - name: days_to_expiry
+        description: Sisa hari sampai kedaluwarsa, dihitung dari tanggal snapshot.
+
+  - name: fct_purchase_order_line
+    description: >
+      Accumulating snapshot pembelian. **Grain: satu baris purchase order.** Tonggak:
+      dipesan, diterima pertama, diterima lengkap, dibayar (`date_key = -1` bila belum terjadi).
+    columns:
+      - name: po_line_id
+        data_tests: [unique, not_null]
+      - name: ordered_date_key
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_date'), field: date_key}
+      - name: first_received_date_key
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_date'), field: date_key}
+      - name: fully_received_date_key
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_date'), field: date_key}
+      - name: paid_date_key
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_date'), field: date_key}
+      - *fk_branch
+      - *fk_product
+      - *fk_supplier
+      - name: po_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["draft", "ordered", "partially_received", "received", "paid", "cancelled"]
+      - name: is_late
+        description: Penerimaan pertama setelah tanggal yang dijanjikan supplier.
+      - name: is_short_shipped
+        description: Penerimaan pertama kurang dari jumlah yang dipesan.
+
+  - name: fct_stock_movement
+    description: >
+      Transaction fact pergerakan stok. **Grain: satu pergerakan stok satu batch di satu cabang**
+      (receipt, sale, void_return, transfer_out, transfer_in, adjustment). `qty` bertanda:
+      positif masuk, negatif keluar.
+    columns:
+      - name: movement_id
+        data_tests: [unique, not_null]
+      - name: movement_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["receipt", "sale", "void_return", "transfer_out", "transfer_in", "adjustment"]
+      - name: date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_date'), field: date_key}
+      - *fk_branch
+      - *fk_product
+      - *fk_batch
+      - *fk_supplier
+      - name: employee_key
+        description: Petugas yang mencatat; '-1' bila tidak tercatat (transfer).
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_employee'), field: employee_key}

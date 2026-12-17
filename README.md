@@ -32,7 +32,7 @@ uv sync
 uv run python -m simulator --reset --extract-to data/pharmacy.duckdb   # ±5 menit: 1 tahun data + extract tiap malam
 ```
 
-Lalu bangun warehouse (staging, versi SCD2, dimensi) beserta tesnya:
+Lalu bangun warehouse (staging, versi SCD2, dimensi, fakta) beserta tesnya:
 
 ```bash
 uv run dbt build --project-dir warehouse --profiles-dir warehouse

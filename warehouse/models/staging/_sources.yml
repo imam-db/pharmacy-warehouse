@@ -8,6 +8,8 @@ sources:
       Setiap versi baris yang terlihat saat extract disimpan dengan `_extracted_at` dan `_batch_id`.
     loaded_at_field: _extracted_at
     tables:
+      - name: _extract_run
+        description: "Satu baris per jalan extract (batch_id, extracted_at, total_rows)."
       - name: city
         description: "Kota dan provinsi."
       - name: branch

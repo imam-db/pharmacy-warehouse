@@ -24,3 +24,11 @@ select
     month(d.date_day) in (11, 12, 1, 2, 3) as is_rainy_season
 from days as d
 left join {{ ref('id_public_holidays') }} as h on h.holiday_date = d.date_day
+
+union all
+
+-- Baris khusus untuk tonggak yang belum terjadi (mis. PO yang belum diterima), supaya
+-- foreign key tanggal di fakta tidak pernah NULL (ADR 0005).
+select
+    -1, null, null, null, null, 'Belum terjadi', null, null, null, 'Belum terjadi',
+    null, null, null, false, null

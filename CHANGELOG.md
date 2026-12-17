@@ -2,11 +2,25 @@
 
 | Tanggal | PR | Perubahan | Spesifikasi / ADR |
 | --- | --- | --- | --- |
+| 2026-12-17 | – | Fase 5: empat tabel fakta dan tes rekonsiliasi | [spesifikasi §7](docs/specs/pharmacy-warehouse.md#7-warehouse-dbt) |
 | 2026-12-17 | – | Fase 4: dbt staging, versi SCD2, dimensi | [spesifikasi §7](docs/specs/pharmacy-warehouse.md#7-warehouse-dbt), [ADR 0005](docs/adr/0005-konvensi-kunci-dan-rentang-dimensi.md) |
 | 2026-12-17 | – | Fase 3: extract incremental OLTP → DuckDB raw | [spesifikasi §6](docs/specs/pharmacy-warehouse.md#6-extract), [ADR 0004](docs/adr/0004-raw-append-only-dan-scd2-dari-raw.md) |
 | 2026-12-17 | – | Fase 2: simulator data apotek + pytest invarian | [spesifikasi §5](docs/specs/pharmacy-warehouse.md#5-simulator), [ADR 0003](docs/adr/0003-data-sintetis-dengan-jam-simulasi.md) |
 | 2026-12-17 | – | Fase 1: skema OLTP Postgres, Docker Compose, smoke test, ERD | [spesifikasi §4](docs/specs/pharmacy-warehouse.md#4-oltp-postgres-skema-pharmacy) |
 | 2026-12-17 | – | Fondasi dokumen proyek | [spesifikasi](docs/specs/pharmacy-warehouse.md), ADR [0001](docs/adr/0001-stack-postgres-duckdb-dbt.md)–[0004](docs/adr/0004-raw-append-only-dan-scd2-dari-raw.md) |
+
+## 2026-12-17 — Fase 5: fakta
+
+### Ditambah
+
+- `fct_sales_line` (transaction, incremental berdasarkan waktu extract dengan jendela 3 hari), `fct_stock_movement` (transaction, dari ledger `int_stock_movements`), `fct_stock_daily` (periodic snapshot dari riwayat `stock_batch`), `fct_purchase_order_line` (accumulating snapshot).
+- Tes singular: rekonsiliasi penjualan dengan staging, ledger pergerakan stok = snapshot harian untuk setiap hari, snapshot hari terakhir = sumber, harga penjualan = versi `dim_product`, konsistensi tonggak PO. Tes relasi semua kunci fakta.
+- Var `max_extract_batch` untuk membangun warehouse seolah-olah hanya sebagian extract yang sudah jalan; dipakai untuk menguji incremental terhadap full refresh (hasilnya identik).
+- Baris khusus `date_key = -1` di `dim_date` dan `employee_key = '-1'` di `dim_employee`.
+
+### Diubah
+
+- `.gitignore`: `warehouse/.user.yml` (id lokal dbt) tidak di-commit lagi.
 
 ## 2026-12-17 — Fase 4: dimensi
 

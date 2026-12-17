@@ -9,7 +9,7 @@ Rincian teknis: [specs/pharmacy-warehouse.md](specs/pharmacy-warehouse.md).
 | 2 | Simulator: master data, jam simulasi, penjualan, PO, batch/FEFO, data telat, perubahan master; pytest invarian | Selesai |
 | 3 | Extract incremental ke `raw` DuckDB (watermark `updated_at`) | Selesai |
 | 4 | dbt: staging, intermediate, dimensi (termasuk SCD2 dari raw) | Selesai |
-| 5 | dbt: empat tabel fakta, tes generic dan rekonsiliasi | Belum |
+| 5 | dbt: empat tabel fakta, tes generic dan rekonsiliasi | Selesai |
 | 6 | Analisis: 10 pertanyaan bisnis, perbandingan OLTP vs. star schema | Belum |
 | 7 | CI GitHub Actions; deploy dbt docs sebagai situs statis | Belum |
 | 8 | README final, diagram, kartu portfolio di vvizh | Belum |

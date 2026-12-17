@@ -169,7 +169,7 @@ Versi SCD2 dibangun dari riwayat di raw (bukan dbt snapshot), supaya warehouse b
 | `fct_sales_line` | transaction, incremental | satu item di satu transaksi (`sale_line_id`) | qty, harga, diskon, net, HPP (dari biaya batch), margin |
 | `fct_stock_daily` | periodic snapshot | satu batch di satu cabang di akhir satu hari | qty on hand, nilai stok (biaya), hari menuju kedaluwarsa |
 | `fct_purchase_order_line` | accumulating snapshot | satu baris PO | qty pesan/terima, tanggal pesan, terima pertama, terima lengkap, bayar; lag antar tahap; flag terlambat |
-| `fct_stock_movement` | transaction | satu pergerakan stok (terima, jual, transfer masuk/keluar, adjustment) | qty bertanda, nilai |
+| `fct_stock_movement` | transaction | satu pergerakan stok (terima, jual, kembali karena void, transfer masuk/keluar, adjustment) | qty bertanda, nilai |
 
 `fct_sales_line` dijoin ke versi `dim_product`/`dim_member`/`dim_employee` yang **berlaku saat `sold_at`**, bukan versi saat ini. Model incremental memakai `_extracted_at` dengan jendela lookback 3 hari untuk menangkap data telat.
 
@@ -181,6 +181,25 @@ Versi SCD2 dibangun dari riwayat di raw (bukan dbt snapshot), supaya warehouse b
 | Stok harian (`fct_stock_daily`) | ✓ | ✓ | ✓ | | | ✓ | ✓ | |
 | Pembelian (`fct_purchase_order_line`) | ✓ | ✓ | ✓ | | | ✓ | | |
 | Pergerakan stok (`fct_stock_movement`) | ✓ | ✓ | ✓ | | ✓ | ✓ | ✓ | |
+
+### Implementasi fakta (fase 5)
+
+- **`fct_sales_line`** (incremental, `delete+insert` pada `sale_line_id`). Baris diproses ulang bila versi `sale_line` atau `sale`-nya terambil extract setelah run terakhir, dengan jendela 3 hari dari `max(source_extracted_at)`. Acuannya waktu extract, bukan `sold_at`, sehingga penjualan offline yang telat masuk dan void hari berikutnya ikut terproses. Transaksi void tetap ada dengan `is_voided`. Metode bayar `split` bila satu transaksi punya lebih dari satu pembayaran. HPP = qty × biaya batch FEFO yang benar-benar terjual.
+- **`fct_stock_movement`** dibangun dari ledger `int_stock_movements`. Penjualan mengurangi stok saat `sold_at`, dan void mengembalikannya saat `voided_at` (`void_return`). Transfer yang batal tidak dihitung; transfer yang masih di jalan hanya punya `transfer_out`. Pergerakan tanpa petugas (transfer) memakai `employee_key = '-1'`.
+- **`fct_stock_daily`** diisi dari riwayat versi `stock_batch` di raw. State akhir hari terakhir tiap posisi diisi ke hari-hari berikutnya sampai ada perubahan. Hanya stok > 0 yang disimpan. Snapshot berhenti di hari lengkap terakhir sebelum extract terakhir.
+- **`fct_purchase_order_line`**: satu baris per baris PO dengan tonggak dipesan, diterima pertama, diterima lengkap, dan dibayar (role-playing `dim_date`). Tonggak yang belum terjadi memakai baris khusus `date_key = -1`. Ukuran turunan: lead time, hari terlambat dari `expected_on`, `is_short_shipped`.
+- **Tambahan di dimensi**: baris khusus `dim_date` (-1 "Belum terjadi") dan `dim_employee` (-1 "Tidak tercatat"), sesuai ADR 0005.
+- **Uji incremental**: var `max_extract_batch` membatasi batch raw yang terlihat oleh semua model staging (dan horizon `fct_stock_daily`). Prosedurnya:
+  1. `dbt build --full-refresh --vars '{max_extract_batch: 300}'`
+  2. `dbt build`, yaitu run incremental untuk 66 batch sisanya
+  3. bandingkan isi `fct_sales_line` dengan `dbt build --full-refresh -s fct_sales_line`
+
+  Hasil (seed 42): 335.466 baris dan 0 baris berbeda. Run incremental memproses 63.505 baris.
+- **Hasil** (seed 42, setahun): 227 node lulus.
+  - `fct_sales_line`: 335.466 baris, 1.621 baris void, penjualan bersih Rp 7,92 M, margin kotor 31,2%.
+  - `fct_stock_movement`: 375.265 baris.
+  - `fct_stock_daily`: 659.519 baris, nilai stok akhir tahun Rp 613,5 juta.
+  - `fct_purchase_order_line`: 1.436 baris. PBF-04 punya lead time terpanjang (4,7 hari) dan paling sering terlambat (31,7%).
 
 ## 8. Analisis (`analysis/`)
 
@@ -202,11 +221,13 @@ Setiap file: pertanyaan bisnis, SQL, contoh hasil, dan satu-dua kalimat temuan.
 - **Simulator**: pytest untuk invarian di bagian 5.
 - **dbt generic test**: `unique`, `not_null`, `relationships`, `accepted_values` di semua kunci dan kolom kategori.
 - **dbt singular test**:
-  - rekonsiliasi: total net `fct_sales_line` per hari = total dari `sale_line` di OLTP (versi terakhir)
-  - stok: `fct_stock_daily` di hari terakhir = `stock_batch.qty_on_hand` di OLTP
-  - ledger: jumlah `fct_stock_movement` per batch = stok akhir
+  - rekonsiliasi: jumlah baris, qty, dan net `fct_sales_line` per hari × cabang × status void = versi terakhir `sale_line` di staging (yang sendiri diuji sama dengan OLTP oleh pytest extract)
+  - stok: `fct_stock_daily` di hari terakhir = `stock_batch.qty_on_hand` terbaru
+  - ledger: jumlah kumulatif `fct_stock_movement` sampai akhir **setiap hari** = `fct_stock_daily` untuk setiap cabang × batch (dua sumber independen: baris transaksi vs riwayat state)
   - SCD2: tidak ada interval yang tumpang tindih atau berlubang, tepat satu `is_current` per kunci natural
-  - setiap baris fakta mendapat tepat satu versi dimensi
+  - harga di `fct_sales_line` = harga di versi `dim_product` yang dipilih (bukti join versi benar)
+  - tonggak PO konsisten (urut waktu, diterima ≤ dipesan, lunas hanya bila lengkap)
+  - setiap baris fakta mendapat tepat satu versi dimensi: `not_null` + `relationships` pada kunci dimensi, dan `unique` pada kunci fakta (fan-out join akan menggandakan baris)
 - **SQLFluff** untuk gaya SQL.
 - **CI** (GitHub Actions): Postgres sebagai service container, simulasi 60 hari, extract per hari, `dbt build`, pytest, sqlfluff.
 
