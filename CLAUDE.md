@@ -2,6 +2,12 @@
 
 Showcase data engineering: OLTP jaringan apotek fiktif (Postgres) → data warehouse star schema (DuckDB + dbt). Spesifikasi lengkap: `docs/specs/pharmacy-warehouse.md`; status fase: `docs/roadmap.md`.
 
+## Perintah
+
+- `docker compose up -d` — Postgres 16 OLTP di port 5433, `oltp/schema.sql` dijalankan saat volume pertama dibuat (setelah mengubah DDL: `docker compose down -v`)
+- `psql … -v ON_ERROR_STOP=1 -f oltp/smoke_test.sql` — smoke test skema (transaksi, di-rollback)
+- Laptop pemilik tidak punya Docker, tapi ada Postgres 14 dan 18 lokal di `C:\Program Files\PostgreSQL`. Untuk tes, buat cluster sementara dengan `initdb` di folder temp dan port lain, jangan memakai cluster milik pemilik.
+
 ## Struktur (rencana)
 
 - `simulator/` — Python, menulis ke OLTP dengan jam simulasi dan seed tetap

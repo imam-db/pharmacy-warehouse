@@ -5,7 +5,7 @@ Rincian teknis: [specs/pharmacy-warehouse.md](specs/pharmacy-warehouse.md).
 | Fase | Isi | Status |
 | --- | --- | --- |
 | 0 | Fondasi dokumen: spesifikasi, ADR awal, roadmap | Selesai |
-| 1 | OLTP: Docker Compose Postgres, DDL skema `pharmacy`, ERD | Belum |
+| 1 | OLTP: Docker Compose Postgres, DDL skema `pharmacy`, ERD | Selesai |
 | 2 | Simulator: master data, jam simulasi, penjualan, PO, batch/FEFO, data telat, perubahan master; pytest invarian | Belum |
 | 3 | Extract incremental ke `raw` DuckDB (watermark `updated_at`) | Belum |
 | 4 | dbt: staging, intermediate, dimensi (termasuk SCD2 dari raw) | Belum |

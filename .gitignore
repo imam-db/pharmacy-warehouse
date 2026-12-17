@@ -1,0 +1,14 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# DuckDB
+*.duckdb
+*.duckdb.wal
+
+# dbt
+warehouse/target/
+warehouse/dbt_packages/
+warehouse/logs/

@@ -67,15 +67,16 @@ Semua tabel punya `created_at` dan `updated_at` (diisi dari jam simulasi). Tabel
 | `supplier` | PBF | |
 | `member` | pelanggan member | kota dan tier bisa berubah; `deleted_at` |
 | `purchase_order`, `purchase_order_line` | pesanan ke supplier | status: draft → ordered → partially_received → received → paid / cancelled |
-| `goods_receipt`, `goods_receipt_line` | penerimaan barang | membawa `batch_no`, `expiry_date`, `unit_cost` |
+| `batch` | lot dari supplier | `batch_no`, `expiry_date`, `unit_cost`; satu batch bisa tersebar di beberapa cabang |
+| `goods_receipt`, `goods_receipt_line` | penerimaan barang | setiap baris merujuk `batch` yang diterima |
 | `stock_batch` | stok per cabang per batch | kolom `qty_on_hand` mutable |
 | `stock_transfer`, `stock_transfer_line` | transfer antar cabang | |
 | `stock_adjustment` | penyesuaian stok | `reason`: damaged, lost, expired, opname |
 | `prescription` | resep | dokter penulis (teks), tanggal resep |
-| `sale`, `sale_line` | transaksi kasir | `sale_line` merujuk `stock_batch` (FEFO); `sale.synced_at` ≥ `sale.sold_at` |
+| `sale`, `sale_line` | transaksi kasir | `sale_line` merujuk `batch` (FEFO; produk diturunkan dari batch); `sale.synced_at` ≥ `sale.sold_at`; transaksi bisa dibatalkan (`status = voided`) |
 | `payment` | pembayaran per sale | tunai, debit, QRIS, e-wallet |
 
-ERD lengkap (Mermaid) ditulis di `docs/erd-oltp.md` saat fase 1.
+DDL: [`oltp/schema.sql`](../../oltp/schema.sql). ERD dan catatan desain: [`docs/erd-oltp.md`](../erd-oltp.md).
 
 ## 5. Simulator
 
@@ -85,7 +86,7 @@ Per hari simulasi:
 
 1. Penjualan dengan pola jam sibuk, hari kerja vs. akhir pekan, dan musim (mis. obat batuk-pilek naik di musim hujan).
 2. Sebagian penjualan memakai resep; obat golongan keras ke atas selalu dengan resep.
-3. Kasir offline: peluang kecil per cabang per hari; transaksinya tersinkron 1–48 jam kemudian (`synced_at`, `updated_at`).
+3. Kasir offline: peluang kecil per cabang per hari; transaksinya tersinkron 1–48 jam kemudian (`synced_at`, `updated_at`). Sesekali transaksi dibatalkan (void) di hari yang sama atau esoknya, sehingga baris lama berubah dan harus terambil ulang oleh extract.
 4. Member baru, perubahan kota/tier member, sesekali member dihapus (soft delete).
 5. Kenaikan harga produk (beberapa kali sepanjang simulasi), sesekali produk pindah kategori.
 6. Mutasi karyawan antar cabang.
