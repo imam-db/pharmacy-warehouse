@@ -1,0 +1,21 @@
+# Roadmap
+
+Rincian teknis: [specs/pharmacy-warehouse.md](specs/pharmacy-warehouse.md).
+
+| Fase | Isi | Status |
+| --- | --- | --- |
+| 0 | Fondasi dokumen: spesifikasi, ADR awal, roadmap | Selesai |
+| 1 | OLTP: Docker Compose Postgres, DDL skema `pharmacy`, ERD | Belum |
+| 2 | Simulator: master data, jam simulasi, penjualan, PO, batch/FEFO, data telat, perubahan master; pytest invarian | Belum |
+| 3 | Extract incremental ke `raw` DuckDB (watermark `updated_at`) | Belum |
+| 4 | dbt: staging, intermediate, dimensi (termasuk SCD2 dari raw) | Belum |
+| 5 | dbt: empat tabel fakta, tes generic dan rekonsiliasi | Belum |
+| 6 | Analisis: 10 pertanyaan bisnis, perbandingan OLTP vs. star schema | Belum |
+| 7 | CI GitHub Actions; deploy dbt docs sebagai situs statis | Belum |
+| 8 | README final, diagram, kartu portfolio di vvizh | Belum |
+
+## Pengembangan lanjutan (belum dijadwalkan)
+
+- CDC berbasis log (Debezium) sebagai pengganti watermark
+- Orkestrator (Dagster) bila pipeline bertambah
+- Dashboard ringan di atas marts

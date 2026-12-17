@@ -1,0 +1,29 @@
+# Pharmacy Warehouse
+
+Dari database operasional jaringan apotek ke data warehouse star schema: **Postgres (OLTP) → DuckDB + dbt (OLAP)**.
+
+> Status: tahap perancangan. Lihat [spesifikasi](docs/specs/pharmacy-warehouse.md) dan [roadmap](docs/roadmap.md).
+
+## Kasusnya
+
+*Apotek Sehat Bersama* (fiktif): 8 apotek di 4 kota dan satu gudang pusat. Data dihasilkan simulator yang meniru aplikasi kasir dan pembelian selama setahun, lengkap dengan hal-hal yang membuat data engineering menarik:
+
+- harga naik, member pindah kota, apoteker dimutasi → **SCD Type 2**
+- kasir cabang offline lalu sinkron belakangan → **late-arriving data**
+- obat punya batch dan tanggal kedaluwarsa → stok **FEFO** dan analisis kerugian kedaluwarsa
+- extract harian berbasis watermark → **incremental load**
+
+## Yang dibangun
+
+| Lapisan | Isi |
+| --- | --- |
+| OLTP | Skema 3NF di Postgres: produk, batch, penjualan, resep, PO, transfer, penyesuaian stok |
+| Raw | Setiap versi baris yang berubah, append-only di DuckDB |
+| Marts | `fct_sales_line`, `fct_stock_daily`, `fct_purchase_order_line`, `fct_stock_movement` + dimensi bersama |
+| Analisis | 10 pertanyaan bisnis dalam SQL, termasuk perbandingan OLTP vs. star schema |
+
+## Stack
+
+Postgres 16 · DuckDB · dbt-core · Python 3.12 (uv) · pytest · SQLFluff · GitHub Actions
+
+Alasan setiap pilihan ada di [docs/adr/](docs/adr/README.md).
