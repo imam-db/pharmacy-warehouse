@@ -116,6 +116,16 @@ Skala bawaan: 365 hari, ±130 produk, ±8.000 member, ±335.000 baris `sale_line
 - Dijalankan setelah setiap hari simulasi, sehingga raw menyimpan riwayat versi baris seperti pipeline harian sungguhan.
 - Watermark memakai `updated_at`, **bukan** `created_at`/`sold_at`, supaya transaksi cabang offline yang telat masuk tetap terambil.
 
+### Implementasi (fase 3)
+
+- Paket `extract/`. Satu kali jalan: `uv run python -m extract` (DSN dari `PHARMACY_OLTP_DSN`, file dari `PHARMACY_DUCKDB_PATH`, bawaan `data/pharmacy.duckdb`). Pipeline harian: `uv run python -m simulator --reset --extract-to data/pharmacy.duckdb`, yang menjalankan extract setiap hari simulasi pukul 00:30 jam simulasi (`_extracted_at`).
+- **Konsistensi sumber**: semua tabel dibaca dalam satu transaksi Postgres `REPEATABLE READ, READ ONLY` (satu snapshot). Per tabel diambil batas atas `hi = max(updated_at)` lalu baris di rentang `(watermark, hi]`, jadi baris yang masuk saat extract berjalan tidak terlewat dan tidak terambil dua kali.
+- **Transport**: `COPY … TO STDOUT (FORMAT csv)` ke file sementara, lalu `read_csv` DuckDB dengan tipe kolom eksplisit (tanpa deteksi otomatis). Tidak memakai extension `postgres` DuckDB, sehingga tidak ada unduhan saat runtime.
+- **Atomik**: insert ke semua `raw.<tabel>`, pergeseran `raw._watermark`, `raw._extract_log` (baris per tabel per batch), dan `raw._extract_run` (satu baris per jalan) ada dalam satu transaksi DuckDB. Jalan yang gagal di tengah tidak meninggalkan apa pun, dan jalan berikutnya mengambil ulang rentang yang sama.
+- **Skema raw** dibuat dari `information_schema` Postgres (tipe dipetakan eksplisit). Bila kolom sumber berubah, extract berhenti dengan `SchemaDriftError` dan tidak menyesuaikan diri diam-diam.
+- **Hasil** (seed 42, 365 hari): 366 batch, ±990 rb versi baris di raw. Contohnya `stock_batch` punya 168 rb versi dari 11,5 rb baris, dan `sale` punya ±970 versi tambahan karena void. Overhead extract ±0,65 detik per hari simulasi.
+- **Tes** (`tests/test_extract.py`): versi terakhir per kunci di raw sama persis dengan OLTP untuk ke-21 tabel (semua kolom), tidak ada versi ganda, riwayat tersimpan, penjualan offline masuk di batch berikutnya, watermark = `max(updated_at)`, extract ulang tanpa perubahan menghasilkan 0 baris, kegagalan di tengah jalan tidak meninggalkan data, dan schema drift ditolak.
+
 ## 7. Warehouse (dbt)
 
 ### Lapisan

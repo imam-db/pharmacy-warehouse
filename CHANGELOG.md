@@ -2,9 +2,23 @@
 
 | Tanggal | PR | Perubahan | Spesifikasi / ADR |
 | --- | --- | --- | --- |
+| 2026-12-17 | – | Fase 3: extract incremental OLTP → DuckDB raw | [spesifikasi §6](docs/specs/pharmacy-warehouse.md#6-extract), [ADR 0004](docs/adr/0004-raw-append-only-dan-scd2-dari-raw.md) |
 | 2026-12-17 | – | Fase 2: simulator data apotek + pytest invarian | [spesifikasi §5](docs/specs/pharmacy-warehouse.md#5-simulator), [ADR 0003](docs/adr/0003-data-sintetis-dengan-jam-simulasi.md) |
 | 2026-12-17 | – | Fase 1: skema OLTP Postgres, Docker Compose, smoke test, ERD | [spesifikasi §4](docs/specs/pharmacy-warehouse.md#4-oltp-postgres-skema-pharmacy) |
 | 2026-12-17 | – | Fondasi dokumen proyek | [spesifikasi](docs/specs/pharmacy-warehouse.md), ADR [0001](docs/adr/0001-stack-postgres-duckdb-dbt.md)–[0004](docs/adr/0004-raw-append-only-dan-scd2-dari-raw.md) |
+
+## 2026-12-17 — Fase 3: extract
+
+### Ditambah
+
+- Paket `extract/` (`uv run python -m extract`): extract incremental berbasis watermark `updated_at` dari satu snapshot Postgres, transport `COPY` CSV, dimuat append-only ke `raw.<tabel>` di DuckDB dengan `_extracted_at` dan `_batch_id`; tabel meta `raw._watermark`, `raw._extract_log`, `raw._extract_run`; satu transaksi DuckDB per jalan; deteksi schema drift.
+- Opsi `--extract-to` di simulator: extract dijalankan setiap akhir hari simulasi (00:30 jam simulasi), sehingga raw berisi riwayat versi seperti pipeline harian.
+- `tests/test_extract.py`: 10 tes (kesamaan isi raw terbaru vs OLTP untuk 21 tabel, tanpa versi ganda, riwayat, data telat, watermark, idempotensi, atomisitas saat gagal, schema drift).
+- Dependensi `duckdb`.
+
+### Diubah
+
+- Spesifikasi §6: detail implementasi dan hasil.
 
 ## 2026-12-17 — Fase 2: simulator
 

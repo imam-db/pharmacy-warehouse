@@ -12,3 +12,6 @@ __pycache__/
 warehouse/target/
 warehouse/dbt_packages/
 warehouse/logs/
+
+# Output pipeline lokal
+data/
