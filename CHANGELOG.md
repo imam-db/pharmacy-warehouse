@@ -19,7 +19,7 @@
 
 ### Belum beres
 
-- Push ke `main` belum memicu CI; penyebabnya belum diketahui. Pemicu `push` benar, actionlint bersih, push datang dari akun pemilik dengan token biasa, dan tidak ada penanda `[skip ci]`. Mendaftarkan ulang workflow dan commit dengan email noreply GitHub tidak membantu. GitHub mencatat setiap push dan membuat check suite untuk aplikasi lain, tapi tidak untuk GitHub Actions. Sementara ini CI dijalankan manual: `gh workflow run ci.yml --ref main`.
+- Push ke `main` dan pull request belum memicu CI (diuji dengan PR #1); hanya run manual yang jalan, jadi masalahnya ada di sisi GitHub untuk repo ini. Penyebab pastinya belum diketahui. Pemicu `push` benar, actionlint bersih, push datang dari akun pemilik dengan token biasa, dan tidak ada penanda `[skip ci]`. Mendaftarkan ulang workflow dan commit dengan email noreply GitHub tidak membantu. GitHub mencatat setiap push dan membuat check suite untuk aplikasi lain, tapi tidak untuk GitHub Actions. Sementara ini CI dijalankan manual: `gh workflow run ci.yml --ref main`.
 
 ### Diubah
 
