@@ -1,5 +1,7 @@
 # Pharmacy Warehouse
 
+[![CI](https://github.com/imam-db/pharmacy-warehouse/actions/workflows/ci.yml/badge.svg)](https://github.com/imam-db/pharmacy-warehouse/actions/workflows/ci.yml) · [dbt docs](https://imam-db.github.io/pharmacy-warehouse/)
+
 Dari database operasional jaringan apotek ke data warehouse star schema: **Postgres (OLTP) → DuckDB + dbt (OLAP)**, lengkap dengan simulator data, extract incremental, SCD Type 2, tes rekonsiliasi, dan 10 analisis bisnis.
 
 ![Arsitektur: simulator → Postgres OLTP → extract harian → DuckDB raw → dbt → star schema dengan 4 fakta dan 8 dimensi](docs/architecture.svg)
@@ -56,7 +58,7 @@ Simulator tidak memodelkan elastisitas harga atau musim pada pengiriman. Temuan 
   - Tes rekonsiliasi. Contohnya, jumlah kumulatif ledger pergerakan stok sampai akhir **setiap hari** harus sama dengan snapshot stok harian. Keduanya dibangun dari sumber yang berbeda.
 - **Incremental = full refresh.** [`scripts/check_incremental.py`](scripts/check_incremental.py) membangun warehouse sampai 80% batch, menjalankan incremental untuk sisanya, lalu membandingkannya baris per baris dengan full refresh.
 - **Reprodusibel.** Dua build dari nol dengan seed yang sama menghasilkan isi marts yang identik (`scripts/build_all.py --fingerprint`). Hasil analisis juga deterministik.
-- **CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)). Menjalankan semuanya di atas, ditambah SQLFluff dan simulasi 60 hari, di setiap pull request. dbt docs diterbitkan ke GitHub Pages dari `main`.
+- **CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)). Menjalankan semuanya di atas, ditambah SQLFluff dan simulasi 60 hari, di setiap pull request. dbt docs (lineage dan deskripsi setiap kolom) diterbitkan ke [GitHub Pages](https://imam-db.github.io/pharmacy-warehouse/) dari `main`.
 
 ## Menjalankan
 

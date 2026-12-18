@@ -1,5 +1,5 @@
 # CI: lint SQL, tes Python, pipeline end-to-end (OLTP → simulasi → extract → dbt build → analisis),
-# lalu dbt docs sebagai situs statis. Docs di-deploy ke GitHub Pages hanya dari push ke main.
+# lalu dbt docs sebagai situs statis. Docs di-deploy ke GitHub Pages dari main (push atau run manual), tidak dari PR.
 name: CI
 
 on:
@@ -87,7 +87,7 @@ jobs:
           path: site
 
   deploy-docs:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
     permissions:
