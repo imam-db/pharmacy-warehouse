@@ -18,7 +18,7 @@
 
 ### Diperbaiki
 
-- Push ke `main` tidak memicu CI sejak repo dibuat (hanya run manual yang jalan), padahal pemicu `push` benar dan actionlint bersih. Workflow didaftarkan ulang di GitHub (nonaktif lalu aktif lagi).
+- Push ke `main` tidak memicu CI sejak repo dibuat (hanya run manual yang jalan), padahal pemicu `push` benar dan actionlint bersih. Mendaftarkan ulang workflow (nonaktif lalu aktif lagi) tidak membantu. Yang beda dari repo lain yang push-nya memicu CI hanyalah email author commit, jadi commit ini memakai email noreply GitHub untuk menguji dugaan itu.
 
 ### Diubah
 
