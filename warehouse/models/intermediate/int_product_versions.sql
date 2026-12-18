@@ -23,15 +23,24 @@ with product as (
 ),
 
 price as (
-    select product_id, unit_price, valid_from
+    select
+        product_id,
+        unit_price,
+        valid_from
     from {{ ref('stg_product_price') }}
     where is_latest
 ),
 
 change_points as (
-    select product_id, effective_from as changed_at from product
+    select
+        product_id,
+        effective_from as changed_at
+    from product
     union
-    select product_id, valid_from from price
+    select
+        product_id,
+        valid_from
+    from price
 ),
 
 states as (

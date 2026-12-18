@@ -20,4 +20,4 @@ SQL: [`07_rekomendasi_transfer.sql`](../07_rekomendasi_transfer.sql)
 | SBY-02 | BDG-01 | PRD-0040 | Kotrimoksazol 240 mg/5 ml suspensi | 56 | 3 | 2 | 0,37 | 2 | 27 |
 | SBY-01 | JKT-01 | PRD-0088 | Kloramfenikol 1% salep mata | 34 | 2 | 2 | 1,43 | 2 | 19 |
 | YOG-01 | JKT-02 | PRD-0022 | Ambroksol 15 mg/5 ml sirup | 120 | 5 | 1 | 1,23 | 1 | 17 |
-| YOG-01 | JKT-01 | PRD-0080 | Ketokonazol 200 mg tablet | 20 | 9 | 9 | 0,27 | 1 | 13 |
+| GDG-01 | JKT-01 | PRD-0080 | Ketokonazol 200 mg tablet | 20 | 30 | 19 | 0,27 | 1 | 13 |

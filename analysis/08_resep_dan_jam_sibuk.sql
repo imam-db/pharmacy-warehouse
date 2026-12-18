@@ -7,25 +7,33 @@ select
     round(100.0 * count(distinct f.sale_id) filter (where sp.is_prescription) / count(distinct f.sale_id), 1)
         as transaksi_resep_pct,
     round(100 * sum(f.net_amount) filter (where sp.is_prescription) / sum(f.net_amount), 1) as penjualan_resep_pct,
-    round(sum(f.net_amount) filter (where sp.is_prescription)
-          / count(distinct f.sale_id) filter (where sp.is_prescription) / 1e3) as nilai_transaksi_resep_ribu,
-    round(sum(f.net_amount) filter (where not sp.is_prescription)
-          / count(distinct f.sale_id) filter (where not sp.is_prescription) / 1e3) as nilai_transaksi_bebas_ribu,
+    round(
+        sum(f.net_amount) filter (where sp.is_prescription)
+        / count(distinct f.sale_id) filter (where sp.is_prescription) / 1e3
+    ) as nilai_transaksi_resep_ribu,
+    round(
+        sum(f.net_amount) filter (where not sp.is_prescription)
+        / count(distinct f.sale_id) filter (where not sp.is_prescription) / 1e3
+    ) as nilai_transaksi_bebas_ribu,
     round(100.0 * count(distinct f.sale_id) filter (where sp.is_member) / count(distinct f.sale_id), 1) as member_pct
 from marts.fct_sales_line as f
 inner join marts.dim_branch as b using (branch_key)
 inner join marts.dim_sale_profile as sp using (sale_profile_key)
 where not f.is_voided
 group by all
-order by penjualan_resep_pct desc;
+order by penjualan_resep_pct desc, cabang asc;
 
 -- Jam sibuk: porsi transaksi per jam (WIB), hari kerja vs akhir pekan, semua toko
 select
     f.sold_hour as jam,
-    round(100.0 * count(distinct f.sale_id) filter (where not d.is_weekend)
-          / sum(count(distinct f.sale_id) filter (where not d.is_weekend)) over (), 1) as hari_kerja_pct,
-    round(100.0 * count(distinct f.sale_id) filter (where d.is_weekend)
-          / sum(count(distinct f.sale_id) filter (where d.is_weekend)) over (), 1) as akhir_pekan_pct
+    round(
+        100.0 * count(distinct f.sale_id) filter (where not d.is_weekend)
+        / sum(count(distinct f.sale_id) filter (where not d.is_weekend)) over (), 1
+    ) as hari_kerja_pct,
+    round(
+        100.0 * count(distinct f.sale_id) filter (where d.is_weekend)
+        / sum(count(distinct f.sale_id) filter (where d.is_weekend)) over (), 1
+    ) as akhir_pekan_pct
 from marts.fct_sales_line as f
 inner join marts.dim_date as d using (date_key)
 where not f.is_voided
@@ -51,4 +59,4 @@ select
 from hourly as h
 inner join marts.dim_branch as b using (branch_key)
 group by all
-order by transaksi_per_hari desc
+order by transaksi_per_hari desc, cabang asc

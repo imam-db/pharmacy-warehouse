@@ -38,6 +38,8 @@ Lalu bangun warehouse (staging, versi SCD2, dimensi, fakta) beserta tesnya:
 uv run dbt build --project-dir warehouse --profiles-dir warehouse
 ```
 
+CI (`.github/workflows/ci.yml`) menjalankan seluruh rantai di atas untuk 60 hari simulasi di setiap pull request: lint SQLFluff, smoke test skema, pytest, `dbt build`, uji incremental vs full refresh, dan analisis. Setiap push ke `main` juga menerbitkan dbt docs ke GitHub Pages.
+
 Analisis bisnis dan temuannya ada di [`analysis/`](analysis/README.md). Untuk menulis ulang hasilnya:
 
 ```bash

@@ -4,7 +4,9 @@
 -- stock_batch. Bila keduanya cocok, ledger dan snapshot sama-sama lengkap.
 
 with horizon as (
-    select min(snapshot_date) as first_day, max(snapshot_date) as last_day
+    select
+        min(snapshot_date) as first_day,
+        max(snapshot_date) as last_day
     from {{ ref('fct_stock_daily') }}
 ),
 
@@ -33,7 +35,11 @@ ledger_running as (
 ),
 
 ledger_daily as (
-    select r.branch_key, r.batch_key, d.date_day, r.qty_end_of_day
+    select
+        r.branch_key,
+        r.batch_key,
+        d.date_day,
+        r.qty_end_of_day
     from ledger_running as r
     inner join {{ ref('dim_date') }} as d
         on d.date_day >= r.movement_date and d.date_day < r.next_date
@@ -51,4 +57,4 @@ full outer join {{ ref('fct_stock_daily') }} as s
     on s.branch_key = l.branch_key and s.batch_key = l.batch_key and s.snapshot_date = l.date_day
 cross join horizon as h
 where coalesce(l.date_day, s.snapshot_date) between h.first_day and h.last_day
-  and coalesce(l.qty_end_of_day, 0) <> coalesce(s.qty_on_hand, 0)
+    and coalesce(l.qty_end_of_day, 0) <> coalesce(s.qty_on_hand, 0)

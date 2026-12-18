@@ -19,11 +19,13 @@
 -- berikutnya otomatis ikut terproses.
 
 with sale as (
-    select * from {{ ref('stg_sale') }} where is_latest
+    select * from {{ ref('stg_sale') }}
+    where is_latest
 ),
 
 line as (
-    select * from {{ ref('stg_sale_line') }} where is_latest
+    select * from {{ ref('stg_sale_line') }}
+    where is_latest
 ),
 
 payment as (
@@ -65,8 +67,8 @@ base as (
     inner join {{ ref('stg_batch') }} as b on b.batch_id = l.batch_id and b.is_latest
     left join payment as p on p.sale_id = l.sale_id
     {% if is_incremental() %}
-    where greatest(l.extracted_at, s.extracted_at)
-          > (select max(source_extracted_at) - interval 3 day from {{ this }})
+        where greatest(l.extracted_at, s.extracted_at)
+            > (select max(prev.source_extracted_at) - interval 3 day from {{ this }} as prev)
     {% endif %}
 )
 

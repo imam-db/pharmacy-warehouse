@@ -1,0 +1,50 @@
+[sqlfluff]
+dialect = duckdb
+templater = jinja
+max_line_length = 120
+# Model dbt memakai {{ ref() }}/{{ source() }}; templater jinja dengan builtin dbt cukup untuk lint gaya
+# tanpa koneksi ke warehouse.
+#
+# Aturan yang sengaja dimatikan:
+# - structure.using: `using (kunci)` dipakai untuk join dimensi yang nama kuncinya sama.
+# - structure.join_condition_order: kondisi join ditulis tabel yang di-join lebih dulu.
+# - aliasing.expression: cabang kedua dst. dari `union all` mengambil nama kolom dari cabang pertama.
+# - structure.column_order, ambiguous.column_count: urutan kolom mengikuti makna, bukan jenis.
+exclude_rules = structure.column_order, ambiguous.column_count, structure.using, structure.join_condition_order, aliasing.expression
+
+[sqlfluff:templater:jinja]
+apply_dbt_builtins = True
+load_macros_from_path = warehouse/macros
+
+[sqlfluff:templater:jinja:context]
+max_extract_batch = 999999999
+
+[sqlfluff:indentation]
+tab_space_size = 4
+indented_joins = False
+implicit_indents = allow
+
+[sqlfluff:rules:capitalisation.keywords]
+capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.functions]
+extended_capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.literals]
+capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.types]
+extended_capitalisation_policy = lower
+
+[sqlfluff:rules:references.keywords]
+# Nama kolom standar dimensi tanggal.
+ignore_words = year,month,quarter,day
+
+[sqlfluff:rules:convention.casting_style]
+preferred_type_casting_style = cast
+
+[sqlfluff:rules:aliasing.table]
+aliasing = explicit
+
+[sqlfluff:rules:aliasing.column]
+aliasing = explicit

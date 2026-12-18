@@ -24,7 +24,10 @@ with line as (
 ),
 
 receipt as (
-    select grl.po_line_id, gr.received_at, sum(grl.qty_received) as qty
+    select
+        grl.po_line_id,
+        gr.received_at,
+        sum(grl.qty_received) as qty
     from {{ ref('stg_goods_receipt_line') }} as grl
     inner join {{ ref('stg_goods_receipt') }} as gr on gr.receipt_id = grl.receipt_id and gr.is_latest
     where grl.is_latest

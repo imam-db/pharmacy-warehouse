@@ -12,14 +12,19 @@ with member_sales as (
 ),
 
 cohort_size as (
-    select cohort_month, count(distinct member_id) as members
+    select
+        cohort_month,
+        count(distinct member_id) as members
     from marts.dim_member
     where is_member and cohort_month between date '2025-01-01' and date '2025-06-01'
     group by all
 ),
 
 active as (
-    select cohort_month, month_no, count(*) as active
+    select
+        cohort_month,
+        month_no,
+        count(*) as active
     from member_sales
     group by all
 )

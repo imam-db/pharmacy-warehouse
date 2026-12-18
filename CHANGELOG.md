@@ -2,6 +2,7 @@
 
 | Tanggal | PR | Perubahan | Spesifikasi / ADR |
 | --- | --- | --- | --- |
+| 2026-12-17 | – | Fase 7: CI GitHub Actions, SQLFluff, uji incremental otomatis, deploy dbt docs | [spesifikasi §9](docs/specs/pharmacy-warehouse.md#9-pengujian) |
 | 2026-12-17 | – | Fase 6: 10 analisis bisnis dan perbandingan OLTP vs star schema | [spesifikasi §8](docs/specs/pharmacy-warehouse.md#8-analisis-analysis), [temuan](analysis/README.md) |
 | 2026-12-17 | – | Fase 5: empat tabel fakta dan tes rekonsiliasi | [spesifikasi §7](docs/specs/pharmacy-warehouse.md#7-warehouse-dbt) |
 | 2026-12-17 | – | Fase 4: dbt staging, versi SCD2, dimensi | [spesifikasi §7](docs/specs/pharmacy-warehouse.md#7-warehouse-dbt), [ADR 0005](docs/adr/0005-konvensi-kunci-dan-rentang-dimensi.md) |
@@ -9,6 +10,22 @@
 | 2026-12-17 | – | Fase 2: simulator data apotek + pytest invarian | [spesifikasi §5](docs/specs/pharmacy-warehouse.md#5-simulator), [ADR 0003](docs/adr/0003-data-sintetis-dengan-jam-simulasi.md) |
 | 2026-12-17 | – | Fase 1: skema OLTP Postgres, Docker Compose, smoke test, ERD | [spesifikasi §4](docs/specs/pharmacy-warehouse.md#4-oltp-postgres-skema-pharmacy) |
 | 2026-12-17 | – | Fondasi dokumen proyek | [spesifikasi](docs/specs/pharmacy-warehouse.md), ADR [0001](docs/adr/0001-stack-postgres-duckdb-dbt.md)–[0004](docs/adr/0004-raw-append-only-dan-scd2-dari-raw.md) |
+
+## 2026-12-17 — Fase 7: CI
+
+### Ditambah
+
+- `.github/workflows/ci.yml`: lint, smoke test skema, pytest, simulasi 60 hari + extract, `dbt build`, uji incremental, analisis, dbt docs statis; deploy docs ke GitHub Pages dari `main`.
+- `scripts/check_incremental.py`: uji otomatis `fct_sales_line` incremental vs full refresh.
+- SQLFluff (`.sqlfluff`, `.sqlfluffignore`) sebagai dependensi dev.
+
+### Diubah
+
+- Semua SQL di `warehouse/` dan `analysis/` dirapikan sesuai SQLFluff (tata letak, `inner join` eksplisit, `cast()`, referensi berkualifikasi). `dbt build` tetap lulus dan hasil analisis tidak berubah selain urutan baris yang seri.
+
+### Diperbaiki
+
+- Hasil analisis tidak deterministik: `ntile()` di RFM dan `order by` atas nilai seri sekarang punya pemecah seri. Temuan RFM di `analysis/README.md` disesuaikan (Berisiko hilang 21% member, 27% pendapatan).
 
 ## 2026-12-17 — Fase 6: analisis
 

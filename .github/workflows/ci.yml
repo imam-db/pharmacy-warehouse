@@ -1,0 +1,101 @@
+# CI: lint SQL, tes Python, pipeline end-to-end (OLTP → simulasi → extract → dbt build → analisis),
+# lalu dbt docs sebagai situs statis. Docs di-deploy ke GitHub Pages hanya dari push ke main.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  SIM_DAYS: "60"
+  PHARMACY_OLTP_DSN: postgresql://pharmacy:pharmacy@localhost:5433/pharmacy
+  PHARMACY_TEST_DSN: postgresql://pharmacy:pharmacy@localhost:5433/pharmacy_test
+  PHARMACY_DUCKDB_PATH: data/pharmacy.duckdb
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: pharmacy
+          POSTGRES_PASSWORD: pharmacy
+          POSTGRES_DB: pharmacy
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U pharmacy"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Pasang dependensi
+        run: uv sync --locked
+
+      - name: Lint SQL (SQLFluff)
+        run: uv run sqlfluff lint warehouse/models warehouse/tests warehouse/macros analysis
+
+      - name: Skema OLTP dan smoke test
+        run: |
+          psql "$PHARMACY_OLTP_DSN" -v ON_ERROR_STOP=1 -q -f oltp/schema.sql
+          psql "$PHARMACY_OLTP_DSN" -v ON_ERROR_STOP=1 -f oltp/smoke_test.sql
+          psql "$PHARMACY_OLTP_DSN" -c "create database pharmacy_test"
+
+      - name: Tes Python (simulator, FEFO, extract)
+        run: uv run pytest -q
+
+      - name: Simulasi ${{ env.SIM_DAYS }} hari dengan extract harian
+        run: uv run python -m simulator --days "$SIM_DAYS" --reset --extract-to "$PHARMACY_DUCKDB_PATH"
+
+      - name: dbt build (model + tes)
+        run: uv run dbt build --project-dir warehouse --profiles-dir warehouse
+
+      - name: Uji incremental terhadap full refresh
+        run: uv run python scripts/check_incremental.py
+
+      - name: Analisis
+        run: |
+          uv run python analysis/run.py
+          uv run python analysis/10_oltp_vs_star/compare.py
+
+      - name: dbt docs (situs statis satu file)
+        run: |
+          uv run dbt docs generate --static --project-dir warehouse --profiles-dir warehouse
+          mkdir -p site
+          cp warehouse/target/static_index.html site/index.html
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy-docs:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

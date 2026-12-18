@@ -1,7 +1,11 @@
 -- Kerugian kedaluwarsa per supplier, dibandingkan dengan porsi batch berumur pendek yang dikirimnya
 -- Kerugian = penyesuaian stok beralasan 'expired', dinilai dengan harga pokok batch.
 with expired as (
-    select supplier_key, batch_key, -stock_value as loss, -qty as qty
+    select
+        supplier_key,
+        batch_key,
+        -stock_value as loss,
+        -qty as qty
     from marts.fct_stock_movement
     where movement_type = 'adjustment' and adjustment_reason = 'expired'
 ),
@@ -19,7 +23,11 @@ received as (
 ),
 
 loss as (
-    select supplier_key, count(*) as events, sum(qty) as qty, sum(loss) as loss
+    select
+        supplier_key,
+        count(*) as events,
+        sum(qty) as qty,
+        sum(loss) as loss
     from expired
     group by all
 )
@@ -35,22 +43,24 @@ select
 from marts.dim_supplier as s
 inner join received as r using (supplier_key)
 left join loss as l using (supplier_key)
-order by kerugian_per_pembelian_pct desc;
+order by kerugian_per_pembelian_pct desc, supplier asc;
 
 -- Peluang sebuah batch berakhir kedaluwarsa: batch umur pendek vs normal saat diterima
-select
-    b.is_short_dated as umur_pendek_saat_diterima,
-    count(*) as batch,
-    count(e.batch_key) as batch_kedaluwarsa,
-    round(100.0 * count(e.batch_key) / count(*), 1) as peluang_kedaluwarsa_pct
-from marts.dim_batch as b
-left join (
+with expired_batch as (
     select distinct batch_key
     from marts.fct_stock_movement
     where movement_type = 'adjustment' and adjustment_reason = 'expired'
-) as e using (batch_key)
+)
+
+select
+    b.is_short_dated as umur_pendek_saat_diterima,
+    count(*) as batch,
+    count(eb.batch_key) as batch_kedaluwarsa,
+    round(100.0 * count(eb.batch_key) / count(*), 1) as peluang_kedaluwarsa_pct
+from marts.dim_batch as b
+left join expired_batch as eb using (batch_key)
 group by all
-order by 1;
+order by umur_pendek_saat_diterima;
 
 -- Kerugian kedaluwarsa per kategori dan bentuk sediaan
 select
@@ -62,5 +72,5 @@ from marts.fct_stock_movement as m
 inner join marts.dim_product as p using (product_key)
 where m.movement_type = 'adjustment' and m.adjustment_reason = 'expired'
 group by all
-order by kerugian_juta desc
+order by kerugian_juta desc, kategori asc, bentuk asc
 limit 10

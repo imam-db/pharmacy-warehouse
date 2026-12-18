@@ -7,9 +7,9 @@ select
     sp.is_member,
     sum(f.net_amount) as net_amount
 from marts.fct_sales_line as f
-join marts.dim_date as d using (date_key)
-join marts.dim_product as p using (product_key)
-join marts.dim_branch as b using (branch_key)
-join marts.dim_sale_profile as sp using (sale_profile_key)
+inner join marts.dim_date as d using (date_key)
+inner join marts.dim_product as p using (product_key)
+inner join marts.dim_branch as b using (branch_key)
+inner join marts.dim_sale_profile as sp using (sale_profile_key)
 where not f.is_voided
 group by all

@@ -20,8 +20,8 @@ end_of_day as (
         {{ to_local('updated_at') }}::date as as_of_date
     from {{ ref('stg_stock_batch') }}
     qualify row_number() over (
-        partition by branch_id, batch_id, {{ to_local('updated_at') }}::date order by updated_at desc
-    ) = 1
+            partition by branch_id, batch_id, {{ to_local('updated_at') }}::date order by updated_at desc
+        ) = 1
 ),
 
 ranges as (
@@ -72,5 +72,5 @@ inner join {{ ref('stg_batch') }} as b on b.batch_id = daily.batch_id and b.is_l
 -- Versi produk yang berlaku di akhir hari snapshot (tepat sebelum tengah malam WIB).
 left join {{ ref('dim_product') }} as dp
     on dp.product_id = b.product_id
-   and timezone('{{ var("business_timezone") }}', (daily.snapshot_date + 1)::timestamp) > dp.valid_from
-   and timezone('{{ var("business_timezone") }}', (daily.snapshot_date + 1)::timestamp) <= dp.valid_to
+        and timezone('{{ var("business_timezone") }}', cast((daily.snapshot_date + 1) as timestamp)) > dp.valid_from
+        and timezone('{{ var("business_timezone") }}', cast((daily.snapshot_date + 1) as timestamp)) <= dp.valid_to

@@ -1,11 +1,12 @@
 -- Segmentasi RFM member per 31 Desember 2025, dibandingkan dengan tier member
 -- Recency = hari sejak belanja terakhir, Frequency = jumlah transaksi, Monetary = belanja bersih setahun.
--- Skor 1–5 per dimensi dengan ntile (5 = terbaik). Segmen memakai aturan sederhana di bawah.
+-- Skor 1–5 per dimensi dengan ntile (5 = terbaik); member_id memecah nilai seri supaya hasil deterministik.
+-- Segmen memakai aturan sederhana di bawah.
 with per_member as (
     select
         m.member_id,
         any_value(m.member_tier order by m.valid_from desc) as tier_terakhir,
-        date_diff('day', max(f.sold_at)::date, date '2025-12-31') as recency_days,
+        date_diff('day', cast(max(f.sold_at) as date), date '2025-12-31') as recency_days,
         count(distinct f.sale_id) as frequency,
         sum(f.net_amount) as monetary
     from marts.fct_sales_line as f
@@ -17,9 +18,9 @@ with per_member as (
 scored as (
     select
         *,
-        ntile(5) over (order by recency_days desc) as r,
-        ntile(5) over (order by frequency) as f,
-        ntile(5) over (order by monetary) as m
+        ntile(5) over (order by recency_days desc, member_id asc) as r,
+        ntile(5) over (order by frequency asc, member_id asc) as f,
+        ntile(5) over (order by monetary asc, member_id asc) as m
     from per_member
 ),
 
@@ -55,7 +56,7 @@ with per_member as (
     select
         m.member_id,
         any_value(m.member_tier order by m.valid_from desc) as tier_terakhir,
-        date_diff('day', max(f.sold_at)::date, date '2025-12-31') as recency_days,
+        date_diff('day', cast(max(f.sold_at) as date), date '2025-12-31') as recency_days,
         count(distinct f.sale_id) as frequency,
         sum(f.net_amount) as monetary
     from marts.fct_sales_line as f
@@ -67,9 +68,9 @@ with per_member as (
 scored as (
     select
         *,
-        ntile(5) over (order by recency_days desc) as r,
-        ntile(5) over (order by frequency) as f,
-        ntile(5) over (order by monetary) as m
+        ntile(5) over (order by recency_days desc, member_id asc) as r,
+        ntile(5) over (order by frequency asc, member_id asc) as f,
+        ntile(5) over (order by monetary asc, member_id asc) as m
     from per_member
 )
 
@@ -82,4 +83,4 @@ select
     round(100.0 * count(*) filter (where r <= 2) / count(*), 1) as tidak_aktif_pct
 from scored
 group by all
-order by skor_m desc
+order by skor_m desc, tier asc

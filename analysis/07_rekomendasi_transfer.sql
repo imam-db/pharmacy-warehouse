@@ -22,9 +22,18 @@ store_rate as (
 ),
 
 sales_rate as (
-    select branch_key, product_id, qty_per_day, false as is_warehouse from store_rate
+    select
+        branch_key,
+        product_id,
+        qty_per_day,
+        false as is_warehouse
+    from store_rate
     union all
-    select b.branch_key, r.product_id, sum(r.qty_per_day), true
+    select
+        b.branch_key,
+        r.product_id,
+        sum(r.qty_per_day),
+        true
     from store_rate as r
     cross join marts.dim_branch as b
     where b.branch_type = 'warehouse'
@@ -50,10 +59,13 @@ surplus as (
     select
         n.*,
         greatest(
-            n.qty_on_hand - floor(coalesce(r.qty_per_day, 0) * n.days_to_expiry
+            n.qty_on_hand - floor(
+                coalesce(r.qty_per_day, 0) * n.days_to_expiry
                 - coalesce(sum(n.qty_on_hand) over (
                     partition by n.branch_key, n.product_id order by n.days_to_expiry
-                    rows between unbounded preceding and 1 preceding), 0)),
+                    rows between unbounded preceding and 1 preceding
+                ), 0)
+            ),
             0
         ) as surplus_qty
     from near_expiry as n
@@ -66,7 +78,9 @@ candidates as (
         r.branch_key as to_branch_key,
         r.qty_per_day as to_qty_per_day,
         least(s.surplus_qty, floor(r.qty_per_day * (s.days_to_expiry - 14))) as transfer_qty,
-        row_number() over (partition by s.batch_key, s.branch_key order by r.qty_per_day desc) as rank
+        row_number() over (
+            partition by s.batch_key, s.branch_key order by r.qty_per_day desc, r.branch_key asc
+        ) as rank
     from surplus as s
     inner join sales_rate as r
         on r.product_id = s.product_id and r.branch_key <> s.branch_key and not r.is_warehouse
@@ -89,5 +103,5 @@ inner join marts.dim_branch as fb on fb.branch_key = c.branch_key
 inner join marts.dim_branch as tb on tb.branch_key = c.to_branch_key
 inner join marts.dim_product as p on p.product_id = c.product_id and p.is_current
 where c.rank = 1 and c.transfer_qty > 0
-order by nilai_diselamatkan_ribu desc
+order by nilai_diselamatkan_ribu desc, dari asc, ke asc, p.sku asc
 limit 15

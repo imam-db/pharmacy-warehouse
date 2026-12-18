@@ -11,9 +11,12 @@ select
     year(d.date_day) as year,
     quarter(d.date_day) as quarter,
     month(d.date_day) as month,
-    ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September',
-     'Oktober', 'November', 'Desember'][month(d.date_day)] as month_name,
-    date_trunc('month', d.date_day)::date as month_start,
+    [
+        'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September',
+        'Oktober', 'November', 'Desember'
+    ][month(d.date_day)
+    ] as month_name,
+    cast(date_trunc('month', d.date_day) as date) as month_start,
     day(d.date_day) as day_of_month,
     isodow(d.date_day) as iso_day_of_week,
     ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'][isodow(d.date_day)] as day_name,
@@ -30,5 +33,18 @@ union all
 -- Baris khusus untuk tonggak yang belum terjadi (mis. PO yang belum diterima), supaya
 -- foreign key tanggal di fakta tidak pernah NULL (ADR 0005).
 select
-    -1, null, null, null, null, 'Belum terjadi', null, null, null, 'Belum terjadi',
-    null, null, null, false, null
+    -1,
+    null,
+    null,
+    null,
+    null,
+    'Belum terjadi',
+    null,
+    null,
+    null,
+    'Belum terjadi',
+    null,
+    null,
+    null,
+    false,
+    null

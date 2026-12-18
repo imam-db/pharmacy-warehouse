@@ -20,54 +20,119 @@ with receipt as (
 ),
 
 sale_line as (
-    select sl.sale_line_id, sl.batch_id, sl.qty, s.branch_id, s.sold_at, s.voided_at, s.sale_status,
-           s.cashier_employee_id, s.sale_no
+    select
+        sl.sale_line_id,
+        sl.batch_id,
+        sl.qty,
+        s.branch_id,
+        s.sold_at,
+        s.voided_at,
+        s.sale_status,
+        s.cashier_employee_id,
+        s.sale_no
     from {{ ref('stg_sale_line') }} as sl
     inner join {{ ref('stg_sale') }} as s on s.sale_id = sl.sale_id and s.is_latest
     where sl.is_latest
 ),
 
 sale as (
-    select 'sale', 'SL-' || sale_line_id, branch_id, batch_id, sold_at, -qty, cashier_employee_id, sale_no, null
+    select
+        'sale',
+        'SL-' || sale_line_id,
+        branch_id,
+        batch_id,
+        sold_at,
+        -qty,
+        cashier_employee_id,
+        sale_no,
+        null
     from sale_line
 ),
 
 void_return as (
-    select 'void_return', 'VR-' || sale_line_id, branch_id, batch_id, voided_at, qty, cashier_employee_id, sale_no, null
+    select
+        'void_return',
+        'VR-' || sale_line_id,
+        branch_id,
+        batch_id,
+        voided_at,
+        qty,
+        cashier_employee_id,
+        sale_no,
+        null
     from sale_line
     where sale_status = 'voided'
 ),
 
 transfer_line as (
-    select tl.transfer_line_id, tl.batch_id, tl.qty, t.from_branch_id, t.to_branch_id, t.transfer_status,
-           t.shipped_at, t.received_at, t.transfer_no
+    select
+        tl.transfer_line_id,
+        tl.batch_id,
+        tl.qty,
+        t.from_branch_id,
+        t.to_branch_id,
+        t.transfer_status,
+        t.shipped_at,
+        t.received_at,
+        t.transfer_no
     from {{ ref('stg_stock_transfer_line') }} as tl
     inner join {{ ref('stg_stock_transfer') }} as t on t.transfer_id = tl.transfer_id and t.is_latest
     where tl.is_latest
 ),
 
 transfer_out as (
-    select 'transfer_out', 'TO-' || transfer_line_id, from_branch_id, batch_id, shipped_at, -qty, null, transfer_no, null
+    select
+        'transfer_out',
+        'TO-' || transfer_line_id,
+        from_branch_id,
+        batch_id,
+        shipped_at,
+        -qty,
+        null,
+        transfer_no,
+        null
     from transfer_line
     where transfer_status <> 'cancelled'
 ),
 
 transfer_in as (
-    select 'transfer_in', 'TI-' || transfer_line_id, to_branch_id, batch_id, received_at, qty, null, transfer_no, null
+    select
+        'transfer_in',
+        'TI-' || transfer_line_id,
+        to_branch_id,
+        batch_id,
+        received_at,
+        qty,
+        null,
+        transfer_no,
+        null
     from transfer_line
     where transfer_status = 'received'
 ),
 
 adjustment as (
-    select 'adjustment', 'ADJ-' || adjustment_id, branch_id, batch_id, adjusted_at, qty_delta, employee_id,
-           null, adjustment_reason
+    select
+        'adjustment',
+        'ADJ-' || adjustment_id,
+        branch_id,
+        batch_id,
+        adjusted_at,
+        qty_delta,
+        employee_id,
+        null,
+        adjustment_reason
     from {{ ref('stg_stock_adjustment') }}
     where is_latest
 )
 
 select * from receipt
-union all select * from sale
-union all select * from void_return
-union all select * from transfer_out
-union all select * from transfer_in
-union all select * from adjustment
+union all
+select * from sale
+union all
+select * from void_return
+union all
+select * from transfer_out
+union all
+select * from transfer_in
+union all
+select * from adjustment

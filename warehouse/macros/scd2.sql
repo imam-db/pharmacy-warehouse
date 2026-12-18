@@ -25,7 +25,7 @@
             select
                 *,
                 md5(concat_ws('|'
-                    {%- for col in tracked %}, coalesce(cast({{ col }} as varchar), '<null>'){% endfor %}
+    {%- for col in tracked %}, coalesce(cast({{ col }} as varchar), '<null>'){% endfor %}
                 )) as _attr_hash
             from {{ states }}
         )

@@ -9,6 +9,8 @@ PHARMACY_OLTP_DSN=postgresql://... uv run python analysis/10_oltp_vs_star/compar
 
 Analisis 10 butuh OLTP Postgres yang diisi simulasi dengan seed yang sama dengan warehouse.
 
+Hasil bersifat deterministik: setiap `order by` dan `ntile()` punya pemecah seri (mis. `member_id`), sehingga dua run atas data yang sama menghasilkan file yang identik.
+
 **Catatan tentang data sintetis.** Simulator sengaja memasukkan beberapa pola: satu supplier (PBF-04) lebih sering terlambat dan mengirim batch berumur pendek, sediaan cair lebih cepat kedaluwarsa, kasir kadang offline, dan ada kenaikan harga serta reklasifikasi produk. Bila warehouse menemukan kembali pola itu, berarti pemodelannya benar. Untuk hal yang *tidak* dimodelkan simulator (elastisitas harga, musim pada pengiriman, perbedaan pola antar cabang), temuan di bawah menyebutkannya, alih-alih mengarang penjelasan.
 
 | # | Pertanyaan | Fakta yang dipakai | Hasil |
@@ -54,7 +56,7 @@ Retensi bulan ke-1 (71–78%) lebih tinggi dari bulan ke-0 (51–66%) karena bul
 
 ## 6. Segmentasi RFM
 
-17% member (**Champions**) menghasilkan 42% pendapatan member. Segmen paling penting untuk ditindaklanjuti adalah **Berisiko hilang**: 23% member yang dulu sering belanja (rata-rata 16,8 transaksi) dan menyumbang 28% pendapatan, tapi belanja terakhirnya rata-rata 200 hari lalu. Mereka target program win-back.
+17% member (**Champions**) menghasilkan 42% pendapatan member. Segmen paling penting untuk ditindaklanjuti adalah **Berisiko hilang**: 21% member yang dulu sering belanja (rata-rata 18 transaksi) dan menyumbang 27% pendapatan, tapi belanja terakhirnya rata-rata 198 hari lalu. Mereka target program win-back.
 
 Tier member tidak mencerminkan keaktifan saat ini: sepertiga member silver dan gold sudah tidak aktif (skor recency ≤ 2), dan skor belanja gold sedikit di bawah silver. Tier dihitung dari akumulasi belanja dan tidak pernah turun, jadi untuk kampanye lebih baik memakai RFM.
 

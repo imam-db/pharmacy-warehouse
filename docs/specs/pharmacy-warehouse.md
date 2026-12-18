@@ -241,6 +241,26 @@ Setiap file: pertanyaan bisnis, SQL, contoh hasil, dan satu-dua kalimat temuan.
 - **SQLFluff** untuk gaya SQL.
 - **CI** (GitHub Actions): Postgres sebagai service container, simulasi 60 hari, extract per hari, `dbt build`, pytest, sqlfluff.
 
+### Implementasi CI (fase 7)
+
+Workflow `.github/workflows/ci.yml` berjalan di setiap pull request dan push ke `main`. Satu job `build` menjalankan berurutan:
+
+1. `uv sync --locked`
+2. SQLFluff atas model, tes, macro, dan analisis
+3. skema OLTP + `oltp/smoke_test.sql` di Postgres 16 (service container)
+4. pytest, dengan database `pharmacy_test` terpisah
+5. simulasi 60 hari dengan extract harian
+6. `dbt build`
+7. uji incremental `scripts/check_incremental.py`, yang mengulang uji fase 5 secara otomatis: full refresh s.d. 80% batch, incremental untuk sisanya, lalu dibandingkan baris per baris dengan full refresh
+8. analisis 1–10
+9. `dbt docs generate --static`
+
+Job `deploy-docs` menerbitkan `static_index.html` ke GitHub Pages, hanya dari push ke `main`.
+
+Keputusan lint ada di `.sqlfluff`: dialek DuckDB, templater jinja dengan builtin dbt (tanpa koneksi warehouse), huruf kecil, `cast()` untuk konversi tipe. Aturan yang dimatikan beserta alasannya dicatat di file itu.
+
+Saat menyiapkan CI ditemukan bahwa `ntile()` dan `order by` atas nilai seri membuat hasil analisis berubah antar run (DuckDB paralel). Semua analisis sekarang punya pemecah seri.
+
 ## 10. Kriteria selesai
 
 - [ ] `docker compose up` + satu perintah (`make all` atau setara) membangun semuanya dari nol
@@ -248,7 +268,7 @@ Setiap file: pertanyaan bisnis, SQL, contoh hasil, dan satu-dua kalimat temuan.
 - [ ] Semua tes dbt dan pytest lulus di CI
 - [ ] ERD OLTP, diagram star schema, bus matrix, dan pernyataan grain ada di dokumen
 - [x] 10 analisis di bagian 8 lengkap dengan hasil dan temuan
-- [ ] dbt docs ter-deploy sebagai situs statis
+- [ ] dbt docs ter-deploy sebagai situs statis (workflow siap; aktif setelah repo ada di GitHub dengan Pages bersumber GitHub Actions)
 - [ ] README menjelaskan cerita proyek dan keputusan desainnya dalam ≤ 5 menit baca
 
 ## 11. Di luar cakupan (untuk sekarang)

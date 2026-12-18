@@ -4,7 +4,13 @@
 -- terutama setelah build incremental.
 
 with fact as (
-    select date_key, branch_key, is_voided, count(*) as line_count, sum(qty) as qty, sum(net_amount) as net
+    select
+        date_key,
+        branch_key,
+        is_voided,
+        count(*) as line_count,
+        sum(qty) as qty,
+        sum(net_amount) as net
     from {{ ref('fct_sales_line') }}
     group by all
 ),
@@ -23,12 +29,17 @@ source as (
     group by all
 )
 
-select coalesce(f.date_key, s.date_key) as date_key, coalesce(f.branch_key, s.branch_key) as branch_key,
-       coalesce(f.is_voided, s.is_voided) as is_voided,
-       f.line_count, s.line_count as source_line_count, f.net, s.net as source_net
+select
+    coalesce(f.date_key, s.date_key) as date_key,
+    coalesce(f.branch_key, s.branch_key) as branch_key,
+    coalesce(f.is_voided, s.is_voided) as is_voided,
+    f.line_count,
+    s.line_count as source_line_count,
+    f.net,
+    s.net as source_net
 from fact as f
 full outer join source as s
     on s.date_key = f.date_key and s.branch_key = f.branch_key and s.is_voided = f.is_voided
 where f.line_count is distinct from s.line_count
-   or f.qty is distinct from s.qty
-   or f.net is distinct from s.net
+    or f.qty is distinct from s.qty
+    or f.net is distinct from s.net

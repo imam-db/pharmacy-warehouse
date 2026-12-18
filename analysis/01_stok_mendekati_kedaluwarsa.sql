@@ -3,7 +3,7 @@
 with last_day as (
     select *
     from marts.fct_stock_daily
-    where snapshot_date = (select max(snapshot_date) from marts.fct_stock_daily)
+    where snapshot_date = (select max(sd.snapshot_date) from marts.fct_stock_daily as sd)
 )
 
 select
@@ -18,7 +18,7 @@ select
 from last_day as s
 inner join marts.dim_branch as b using (branch_key)
 group by all
-order by porsi_90_hari_pct desc;
+order by porsi_90_hari_pct desc, cabang asc;
 
 -- Sepuluh produk dengan nilai stok terbesar yang kedaluwarsa dalam 90 hari (semua cabang)
 select
@@ -31,8 +31,8 @@ select
     round(sum(s.stock_value) / 1e6, 2) as nilai_juta
 from marts.fct_stock_daily as s
 inner join marts.dim_product as p using (product_key)
-where s.snapshot_date = (select max(snapshot_date) from marts.fct_stock_daily)
-  and s.days_to_expiry <= 90
+where s.snapshot_date = (select max(sd.snapshot_date) from marts.fct_stock_daily as sd)
+    and s.days_to_expiry <= 90
 group by all
-order by nilai_juta desc
+order by nilai_juta desc, p.sku asc
 limit 10

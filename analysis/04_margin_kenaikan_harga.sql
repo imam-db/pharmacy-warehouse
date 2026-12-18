@@ -12,14 +12,18 @@ with price_versions as (
 ),
 
 first_increase as (
-    select product_id, min(valid_from) as increased_at
+    select
+        product_id,
+        min(valid_from) as increased_at
     from price_versions
     where unit_price > prev_price
     group by product_id
 ),
 
 bounds as (
-    select min(sold_at) as first_sale, max(sold_at) as last_sale
+    select
+        min(sold_at) as first_sale,
+        max(sold_at) as last_sale
     from marts.fct_sales_line
 ),
 
@@ -28,9 +32,9 @@ per_product as (
         p.product_id,
         any_value(p.category_name order by p.valid_from desc) as category_name,
         sum(f.qty) filter (where f.sold_at < fi.increased_at)
-            / any_value(date_diff('day', b.first_sale, fi.increased_at)) as qty_per_day_before,
+        / any_value(date_diff('day', b.first_sale, fi.increased_at)) as qty_per_day_before,
         sum(f.qty) filter (where f.sold_at >= fi.increased_at)
-            / any_value(date_diff('day', fi.increased_at, b.last_sale)) as qty_per_day_after,
+        / any_value(date_diff('day', fi.increased_at, b.last_sale)) as qty_per_day_after,
         sum(f.gross_margin_amount) filter (where f.sold_at < fi.increased_at) as margin_before,
         sum(f.net_amount) filter (where f.sold_at < fi.increased_at) as net_before,
         sum(f.gross_margin_amount) filter (where f.sold_at >= fi.increased_at) as margin_after,
@@ -53,7 +57,7 @@ select
     round(100 * (sum(qty_per_day_after) / sum(qty_per_day_before) - 1), 1) as perubahan_volume_pct
 from per_product
 group by all
-order by produk_naik_harga desc, kategori;
+order by produk_naik_harga desc, kategori asc;
 
 -- Kenapa SCD2 penting: pendapatan setahun dihitung dengan harga terbaru (SCD1) vs harga yang berlaku saat transaksi
 select
