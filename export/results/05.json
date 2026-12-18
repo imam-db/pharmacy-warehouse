@@ -1,0 +1,30 @@
+{
+  "id": "05",
+  "schema_version": "1.0",
+  "slug": "retensi_kohort_member",
+  "sql_path": "analysis/05_retensi_kohort_member.sql",
+  "tables": [
+    {
+      "columns": [
+        {"name": "kohort", "type": "VARCHAR"},
+        {"name": "member_baru", "type": "BIGINT"},
+        {"name": "bulan_0", "type": "DOUBLE"},
+        {"name": "bulan_1", "type": "DOUBLE"},
+        {"name": "bulan_2", "type": "DOUBLE"},
+        {"name": "bulan_3", "type": "DOUBLE"},
+        {"name": "bulan_4", "type": "DOUBLE"},
+        {"name": "bulan_5", "type": "DOUBLE"},
+        {"name": "bulan_6", "type": "DOUBLE"}
+      ],
+      "rows": [
+        ["2025-01", 425, 66.1, 77.2, 69.9, 58.6, 48.9, 40.9, 37.6],
+        ["2025-02", 386, 60.9, 78.0, 64.0, 58.8, 48.4, 42.0, 36.3],
+        ["2025-03", 424, 55.9, 75.0, 65.3, 55.7, 48.1, 42.5, 33.0],
+        ["2025-04", 451, 57.6, 72.1, 64.5, 55.7, 46.8, 41.2, 35.5],
+        ["2025-05", 455, 53.4, 71.4, 61.8, 57.1, 48.4, 43.3, 35.4],
+        ["2025-06", 380, 50.8, 71.3, 60.3, 50.3, 39.5, 38.7, 32.4]
+      ],
+      "title": "Retensi member per kohort bulan daftar: persen member yang belanja di bulan ke-k setelah daftar"
+    }
+  ]
+}

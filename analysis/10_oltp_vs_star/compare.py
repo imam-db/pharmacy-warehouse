@@ -6,7 +6,9 @@ seed yang sama. Jalankan dari root repo:
 
     PHARMACY_OLTP_DSN=postgresql://... uv run python analysis/10_oltp_vs_star/compare.py
 
-Hasil ditulis ke analysis/results/10_oltp_vs_star.md dan rencana eksekusi ke analysis/results/10_plan_*.txt.
+Hasil ditulis ke analysis/results/10_oltp_vs_star.md, rencana eksekusi ke analysis/results/10_plan_*.txt, dan nilai
+mentahnya ke export/results/10.json untuk situs (analysis/jsonout.py). Waktu eksekusi adalah hasil ukur, jadi berubah
+di setiap run; nilai lainnya deterministik.
 """
 
 from __future__ import annotations
@@ -25,6 +27,7 @@ import psycopg
 HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE.parents[1]))  # root repo, supaya simulator bisa diimpor
 
+from analysis import jsonout  # noqa: E402
 from simulator.db import DEFAULT_DSN  # noqa: E402
 RESULTS = HERE.parent / "results"
 RUNS = 5
@@ -114,6 +117,32 @@ def main() -> None:
             md.append(f"| {category} | {a / 1_000_000:,.2f} | {b / 1_000_000:,.2f} | {(b - a) / 1_000_000:+,.2f} |"
                       .replace(",", "_").replace(".", ",").replace("_", "."))
     (RESULTS / "10_oltp_vs_star.md").write_text("\n".join(md) + "\n", encoding="utf-8", newline="\n")
+
+    shape_cols = ["ukuran", "oltp_postgres", "star_duckdb"]
+    tables = [
+        jsonout.table(
+            "Bentuk query dan waktu eksekusi", shape_cols, ["VARCHAR", "DOUBLE", "DOUBLE"],
+            [
+                ("baris_sql", sp["baris"], ss["baris"]),
+                ("join", sp["join"], ss["join"]),
+                ("baris_hasil", len(pg_rows), len(dk_rows)),
+                (f"waktu_median_{RUNS}x_ms", round(pg_ms), round(dk_ms)),
+            ],
+        ),
+        jsonout.table(
+            "Total penjualan bersih", ["oltp", "star", "selisih"], ["DECIMAL", "DECIMAL", "DECIMAL"],
+            [(total_pg, total_dk, total_dk - total_pg)],
+        ),
+        jsonout.table(
+            "Kategori dengan selisih (kategori saat ini vs kategori saat transaksi)",
+            ["kategori", "oltp", "star", "selisih"], ["VARCHAR", "DECIMAL", "DECIMAL", "DECIMAL"],
+            [(c, a, b, b - a) for c, a, b in diffs if a != b],
+        ),
+    ]
+    jsonout.write(
+        jsonout.EXPORT / "results" / "10.json",
+        jsonout.result("10", "oltp_vs_star", "analysis/10_oltp_vs_star/", tables),
+    )
     print("\n".join(md))
 
 

@@ -1,4 +1,4 @@
-"""Bangun semuanya dari nol dengan satu perintah: simulasi + extract harian, dbt build, analisis.
+"""Bangun semuanya dari nol dengan satu perintah: simulasi + extract harian, dbt build, analisis, ekspor situs.
 
 Butuh Postgres OLTP yang sudah berjalan (`docker compose up -d`, atau PHARMACY_OLTP_DSN ke Postgres 16+).
 OLTP dan file DuckDB dikosongkan dulu. Jalankan dari root repo:
@@ -59,7 +59,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--days", type=int, default=365)
     parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--skip-analysis", action="store_true", help="lewati analysis/run.py")
+    parser.add_argument("--skip-analysis", action="store_true", help="lewati analisis dan ekspor situs")
     parser.add_argument("--fingerprint", action="store_true", help="cetak sidik jari isi marts di akhir")
     args = parser.parse_args()
 
@@ -69,6 +69,8 @@ def main() -> None:
     run(shutil.which("dbt") or "dbt", "build", *DBT_ARGS)
     if not args.skip_analysis:
         run(python, "analysis/run.py")
+        run(python, "analysis/10_oltp_vs_star/compare.py")  # OLTP yang sama baru saja diisi simulasi di atas
+        run(python, "scripts/export_site.py", "--seed", str(args.seed))
     if args.fingerprint:
         print("\nIsi marts:")
         print(f"sidik jari: {fingerprint()}")

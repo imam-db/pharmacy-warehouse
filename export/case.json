@@ -1,0 +1,26 @@
+{
+  "analyses": ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10"],
+  "assets": ["architecture.svg"],
+  "data": {"branches": 9, "period_end": "2025-12-31", "period_start": "2025-01-01", "seed": 42, "stores": 8},
+  "dbt": {"models": 37, "seeds": 1, "tests": 189},
+  "docs_url": "https://imam-db.github.io/pharmacy-warehouse/",
+  "repo_url": "https://github.com/imam-db/pharmacy-warehouse",
+  "schema_version": "1.0",
+  "slug": "pharmacy",
+  "stack": ["Postgres", "Python", "dbt", "DuckDB", "GitHub Actions"],
+  "tables": [
+    {"fact_type": "accumulating_snapshot", "grain": "One purchase order line", "kind": "fact", "name": "fct_purchase_order_line", "rows": 1436},
+    {"fact_type": "transaction", "grain": "One line item on one till transaction", "kind": "fact", "name": "fct_sales_line", "rows": 335466},
+    {"fact_type": "periodic_snapshot", "grain": "One batch at one branch at the end of one day", "kind": "fact", "name": "fct_stock_daily", "rows": 659519},
+    {"fact_type": "transaction", "grain": "One stock movement of one batch at one branch", "kind": "fact", "name": "fct_stock_movement", "rows": 375265},
+    {"kind": "dimension", "name": "dim_batch", "rows": 1625, "scd": 1, "summary": "Supplier lots with expiry date and shelf life at receipt"},
+    {"kind": "dimension", "name": "dim_branch", "rows": 9, "scd": 1, "summary": "Eight pharmacies and the central warehouse"},
+    {"kind": "dimension", "name": "dim_date", "rows": 1097, "summary": "Calendar with national holidays and the rainy season"},
+    {"kind": "dimension", "name": "dim_employee", "rows": 74, "scd": 2, "summary": "Staff, versioned by branch and role"},
+    {"kind": "dimension", "name": "dim_member", "rows": 9647, "scd": 2, "summary": "Loyalty members, versioned by city and tier"},
+    {"kind": "dimension", "name": "dim_product", "rows": 221, "scd": 2, "summary": "Products, versioned when name, category, drug class, prescription rule or price changes"},
+    {"kind": "dimension", "name": "dim_sale_profile", "rows": 40, "summary": "Junk dimension: payment method, prescription, member, late sync"},
+    {"kind": "dimension", "name": "dim_supplier", "rows": 6, "scd": 1, "summary": "Pharmaceutical wholesalers"}
+  ],
+  "title": "Pharmacy Warehouse"
+}

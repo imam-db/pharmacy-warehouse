@@ -13,6 +13,7 @@ Showcase data engineering: OLTP jaringan apotek fiktif (Postgres) → data wareh
 - `uv run sqlfluff lint warehouse/models warehouse/tests warehouse/macros analysis` — lint SQL (`sqlfluff fix` untuk merapikan); CI gagal bila ada pelanggaran
 - `uv run python scripts/check_incremental.py` — uji fct_sales_line incremental vs full refresh (menulis ulang warehouse DuckDB)
 - `uv run python analysis/run.py [NN ...]` — jalankan analisis 1–9, tulis `analysis/results/`; analisis 10: `analysis/10_oltp_vs_star/compare.py` (butuh OLTP berisi simulasi seed yang sama)
+- `uv run python scripts/export_site.py [--seed S]` — tulis `export/case.json` dan aset untuk situs warehouse.vvizh.com (setelah dbt build dan analisis 1–10; hasil analisis JSON ditulis `analysis/run.py` dan `compare.py`)
 - `uv run pytest` — unit test; tes integrasi jalan bila env `PHARMACY_TEST_DSN` di-set (skema di database itu di-reset)
 - Laptop pemilik tidak punya Docker, tapi ada Postgres 14 dan 18 lokal di `C:\Program Files\PostgreSQL`. Untuk tes, buat cluster sementara dengan `initdb` di folder temp dan port lain, jangan memakai cluster milik pemilik.
 
@@ -23,6 +24,7 @@ Showcase data engineering: OLTP jaringan apotek fiktif (Postgres) → data wareh
 - `oltp/` — DDL Postgres skema `pharmacy`
 - `warehouse/` — proyek dbt (staging → intermediate → marts)
 - `analysis/` — SQL pertanyaan bisnis beserta hasil dan temuan
+- `export/` — ekspor untuk warehouse.vvizh.com (kontrak v1: `case.json`, `results/NN.json`, `assets/`); dibuat skrip, jangan diedit tangan
 - `scripts/` — `build_all.py` (satu perintah) dan `check_incremental.py`
 - `.github/workflows/ci.yml` — CI dan deploy dbt docs ke GitHub Pages
 - `docs/` — spesifikasi, ADR, roadmap, ERD, star schema, diagram arsitektur

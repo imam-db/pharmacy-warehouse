@@ -1,0 +1,75 @@
+{
+  "id": "08",
+  "schema_version": "1.0",
+  "slug": "resep_dan_jam_sibuk",
+  "sql_path": "analysis/08_resep_dan_jam_sibuk.sql",
+  "tables": [
+    {
+      "columns": [
+        {"name": "cabang", "type": "VARCHAR"},
+        {"name": "kota", "type": "VARCHAR"},
+        {"name": "transaksi", "type": "BIGINT"},
+        {"name": "transaksi_resep_pct", "type": "DOUBLE"},
+        {"name": "penjualan_resep_pct", "type": "DOUBLE"},
+        {"name": "nilai_transaksi_resep_ribu", "type": "DOUBLE"},
+        {"name": "nilai_transaksi_bebas_ribu", "type": "DOUBLE"},
+        {"name": "member_pct", "type": "DOUBLE"}
+      ],
+      "rows": [
+        ["JKT-02", "Jakarta", 25382, 18.0, 24.1, 45.0, 31.0, 35.1],
+        ["JKT-03", "Jakarta", 20233, 17.4, 23.5, 51.0, 35.0, 35.0],
+        ["SBY-01", "Surabaya", 30862, 17.8, 23.2, 44.0, 32.0, 35.1],
+        ["JKT-01", "Jakarta", 33264, 18.1, 22.6, 48.0, 36.0, 35.0],
+        ["BDG-02", "Bandung", 17789, 18.0, 22.4, 61.0, 46.0, 35.4],
+        ["SBY-02", "Surabaya", 20359, 17.9, 21.9, 49.0, 38.0, 34.8],
+        ["BDG-01", "Bandung", 27943, 17.6, 20.8, 54.0, 44.0, 34.9],
+        ["YOG-01", "Yogyakarta", 23090, 17.8, 20.7, 50.0, 42.0, 35.3]
+      ],
+      "title": "Porsi penjualan dengan resep vs tanpa resep per cabang"
+    },
+    {
+      "columns": [
+        {"name": "jam", "type": "BIGINT"},
+        {"name": "hari_kerja_pct", "type": "DOUBLE"},
+        {"name": "akhir_pekan_pct", "type": "DOUBLE"}
+      ],
+      "rows": [
+        [7, 1.9, 1.9],
+        [8, 4.8, 4.7],
+        [9, 8.8, 8.7],
+        [10, 9.6, 9.6],
+        [11, 8.7, 8.4],
+        [12, 6.5, 6.7],
+        [13, 5.8, 5.7],
+        [14, 5.9, 5.8],
+        [15, 5.7, 5.9],
+        [16, 6.7, 6.7],
+        [17, 8.7, 8.5],
+        [18, 9.7, 9.7],
+        [19, 8.5, 8.7],
+        [20, 5.7, 5.9],
+        [21, 2.9, 2.9]
+      ],
+      "title": "Jam sibuk: porsi transaksi per jam (WIB), hari kerja vs akhir pekan, semua toko"
+    },
+    {
+      "columns": [
+        {"name": "cabang", "type": "VARCHAR"},
+        {"name": "jam_tersibuk", "type": "BIGINT"},
+        {"name": "transaksi_di_jam_tersibuk", "type": "DOUBLE"},
+        {"name": "transaksi_per_hari", "type": "DOUBLE"}
+      ],
+      "rows": [
+        ["JKT-01", 18, 8.8, 91.8],
+        ["SBY-01", 10, 8.1, 85.5],
+        ["BDG-01", 18, 7.5, 77.7],
+        ["JKT-02", 18, 6.9, 70.9],
+        ["YOG-01", 10, 6.2, 65.0],
+        ["SBY-02", 10, 5.6, 57.8],
+        ["JKT-03", 18, 5.4, 57.5],
+        ["BDG-02", 10, 4.8, 51.4]
+      ],
+      "title": "Jam tersibuk per cabang dan rata-rata transaksi per jam itu"
+    }
+  ]
+}

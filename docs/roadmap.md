@@ -13,6 +13,7 @@ Rincian teknis: [specs/pharmacy-warehouse.md](specs/pharmacy-warehouse.md).
 | 6 | Analisis: 10 pertanyaan bisnis, perbandingan OLTP vs. star schema | Selesai |
 | 7 | CI GitHub Actions; deploy dbt docs sebagai situs statis | Selesai |
 | 8 | README final, diagram, kartu portfolio di vvizh | Selesai (kartu live di vvizh, PR imam-db/vvizh#28) |
+| 9 | Ekspor untuk situs warehouse.vvizh.com (kontrak v1, spesifikasi di repo vvizh-warehouse) | Selesai |
 
 ## Pengembangan lanjutan (belum dijadwalkan)
 

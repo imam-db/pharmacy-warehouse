@@ -93,7 +93,8 @@ uv run pytest                                                           # + PHAR
 | `extract/` | Extract incremental ke DuckDB raw |
 | `warehouse/` | Proyek dbt: `staging/`, `intermediate/`, `marts/`, macro, seed hari libur, tes singular |
 | `analysis/` | 10 analisis, hasil di `results/`, temuan di `README.md` |
-| `scripts/` | `build_all.py` (satu perintah), `check_incremental.py` |
+| `scripts/` | `build_all.py` (satu perintah), `check_incremental.py`, `export_site.py` |
+| `export/` | Hasil analisis dan ringkasan warehouse sebagai JSON untuk situs warehouse.vvizh.com (dalam pembuatan, repo `vvizh-warehouse`) |
 | `docs/` | [Spesifikasi](docs/specs/pharmacy-warehouse.md), [ADR](docs/adr/README.md), [roadmap](docs/roadmap.md), ERD, star schema |
 
 Riwayat perubahan per fase ada di [CHANGELOG](CHANGELOG.md).

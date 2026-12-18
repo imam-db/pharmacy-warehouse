@@ -1,7 +1,8 @@
 """Jalankan analysis/NN_*.sql terhadap warehouse DuckDB dan tulis hasilnya ke analysis/results/.
 
 Satu file .sql boleh berisi beberapa query; setiap query diakhiri `;` di akhir baris kode. Setiap query menjadi satu tabel
-markdown di results/NN_*.md, didahului komentar `-- ` tepat di atasnya sebagai judul.
+markdown di results/NN_*.md, didahului komentar `-- ` tepat di atasnya sebagai judul. Hasil yang sama, dengan nilai
+mentah, juga ditulis ke export/results/NN.json untuk situs warehouse.vvizh.com (analysis/jsonout.py).
 Jalankan dari root repo setelah `dbt build`:
 
     uv run python analysis/run.py            # semua
@@ -19,6 +20,9 @@ from pathlib import Path
 import duckdb
 
 HERE = Path(__file__).parent
+sys.path.insert(0, str(HERE.parent))  # root repo, supaya analysis.jsonout bisa diimpor
+
+from analysis import jsonout  # noqa: E402
 MAX_ROWS = 40
 
 
@@ -67,9 +71,17 @@ def main(only: list[str]) -> None:
         if only and path.name[:2] not in only:
             continue
         parts = [f"# {path.stem}", "", f"SQL: [`{path.name}`](../{path.name})", ""]
+        tables = []
         for title, query in split(path.read_text(encoding="utf-8")):
             rel = con.sql(query)
-            parts += [f"## {title}", "", to_markdown(rel.columns, rel.fetchall()), ""]
+            rows = rel.fetchall()
+            parts += [f"## {title}", "", to_markdown(rel.columns, rows), ""]
+            tables.append(jsonout.table(title, rel.columns, rel.types, rows))
+        analysis_id, slug = path.stem[:2], path.stem[3:]
+        jsonout.write(
+            jsonout.EXPORT / "results" / f"{analysis_id}.json",
+            jsonout.result(analysis_id, slug, f"analysis/{path.name}", tables),
+        )
         out = HERE / "results" / f"{path.stem}.md"
         out.parent.mkdir(exist_ok=True)
         out.write_text("\n".join(parts), encoding="utf-8", newline="\n")

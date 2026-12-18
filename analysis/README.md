@@ -9,6 +9,8 @@ PHARMACY_OLTP_DSN=postgresql://... uv run python analysis/10_oltp_vs_star/compar
 
 Analisis 10 butuh OLTP Postgres yang diisi simulasi dengan seed yang sama dengan warehouse.
 
+Selain markdown di `results/`, kedua skrip menulis nilai mentahnya ke `../export/results/NN.json` untuk situs warehouse.vvizh.com (format: `jsonout.py`).
+
 Hasil bersifat deterministik: setiap `order by` dan `ntile()` punya pemecah seri (mis. `member_id`), sehingga dua run atas data yang sama menghasilkan file yang identik.
 
 **Catatan tentang data sintetis.** Simulator sengaja memasukkan beberapa pola: satu supplier (PBF-04) lebih sering terlambat dan mengirim batch berumur pendek, sediaan cair lebih cepat kedaluwarsa, kasir kadang offline, dan ada kenaikan harga serta reklasifikasi produk. Bila warehouse menemukan kembali pola itu, berarti pemodelannya benar. Untuk hal yang *tidak* dimodelkan simulator (elastisitas harga, musim pada pengiriman, perbedaan pola antar cabang), temuan di bawah menyebutkannya, alih-alih mengarang penjelasan.
@@ -85,7 +87,7 @@ Pertanyaannya: penjualan bersih per bulan × kategori × kota × member/non-memb
 | | OLTP (Postgres) | Star schema (DuckDB) |
 | --- | --- | --- |
 | Join | 6 (7 tabel) | 4 (1 fakta + 4 dimensi) |
-| Waktu (median 5×, laptop) | ±2,1 detik | ±0,07 detik |
+| Waktu (median 5×, laptop; berubah tiap run) | ±1,2 detik | ±0,05 detik |
 | Total penjualan bersih | Rp 7.919.080.365 | Rp 7.919.080.365 |
 
 Totalnya identik. Pembagiannya berbeda: OLTP hanya tahu kategori produk *saat ini*, sehingga **Rp 476,9 juta** penjualan dari 6 produk yang direklasifikasi ke Imunomodulator tercatat sebagai Imunomodulator sepanjang tahun, padahal sebelum reklasifikasi terjual sebagai Vitamin & Suplemen. Star schema menjawabnya dengan benar karena `dim_product` menyimpan versi.
