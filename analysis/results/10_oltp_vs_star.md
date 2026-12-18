@@ -9,7 +9,7 @@ SQL: [`oltp.sql`](../10_oltp_vs_star/oltp.sql) (Postgres), [`star.sql`](../10_ol
 | Baris SQL | 15 | 13 |
 | Join | 6 | 4 |
 | Baris hasil | 1.248 | 1.216 |
-| Waktu (median 5×) | 2.138 ms | 74 ms |
+| Waktu (median 5×) | 1.181 ms | 50 ms |
 
 ## Total penjualan bersih
 
@@ -21,5 +21,5 @@ SQL: [`oltp.sql`](../10_oltp_vs_star/oltp.sql) (Postgres), [`star.sql`](../10_ol
 
 | Kategori | OLTP (juta) | Star (juta) | Selisih (juta) |
 | --- | --- | --- | --- |
-| Imunomodulator | 1.169,48 | 692,56 | -476,92 |
 | Vitamin & Suplemen | 2.082,55 | 2.559,47 | +476,92 |
+| Imunomodulator | 1.169,48 | 692,56 | -476,92 |

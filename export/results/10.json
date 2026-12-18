@@ -1,0 +1,46 @@
+{
+  "id": "10",
+  "schema_version": "1.0",
+  "slug": "oltp_vs_star",
+  "sql_path": "analysis/10_oltp_vs_star/",
+  "tables": [
+    {
+      "columns": [
+        {"name": "ukuran", "type": "VARCHAR"},
+        {"name": "oltp_postgres", "type": "DOUBLE"},
+        {"name": "star_duckdb", "type": "DOUBLE"}
+      ],
+      "rows": [
+        ["baris_sql", 15, 13],
+        ["join", 6, 4],
+        ["baris_hasil", 1248, 1216],
+        ["waktu_median_5x_ms", 1181, 50]
+      ],
+      "title": "Bentuk query dan waktu eksekusi"
+    },
+    {
+      "columns": [
+        {"name": "oltp", "type": "DECIMAL"},
+        {"name": "star", "type": "DECIMAL"},
+        {"name": "selisih", "type": "DECIMAL"}
+      ],
+      "rows": [
+        [7919080365, 7919080365, 0]
+      ],
+      "title": "Total penjualan bersih"
+    },
+    {
+      "columns": [
+        {"name": "kategori", "type": "VARCHAR"},
+        {"name": "oltp", "type": "DECIMAL"},
+        {"name": "star", "type": "DECIMAL"},
+        {"name": "selisih", "type": "DECIMAL"}
+      ],
+      "rows": [
+        ["Vitamin & Suplemen", 2082548040, 2559466630, 476918590],
+        ["Imunomodulator", 1169478300, 692559710, -476918590]
+      ],
+      "title": "Kategori dengan selisih (kategori saat ini vs kategori saat transaksi)"
+    }
+  ]
+}

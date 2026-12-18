@@ -76,6 +76,9 @@ jobs:
           uv run python analysis/run.py
           uv run python analysis/10_oltp_vs_star/compare.py
 
+      - name: Ekspor untuk warehouse.vvizh.com
+        run: uv run python scripts/export_site.py
+
       - name: dbt docs (situs statis satu file)
         run: |
           uv run dbt docs generate --static --project-dir warehouse --profiles-dir warehouse

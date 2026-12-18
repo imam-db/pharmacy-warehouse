@@ -30,6 +30,11 @@ anchors:
 
 models:
   - name: fct_sales_line
+    config:
+      meta:
+        kind: "fact"
+        fact_type: "transaction"
+        grain: "One line item on one till transaction"
     description: >
       Transaction fact penjualan. **Grain: satu baris item di satu transaksi kasir.**
       Dimensi SCD2 dipilih berdasarkan waktu transaksi. Transaksi void tetap ada
@@ -73,6 +78,11 @@ models:
         description: net_amount − cogs_amount.
 
   - name: fct_stock_daily
+    config:
+      meta:
+        kind: "fact"
+        fact_type: "periodic_snapshot"
+        grain: "One batch at one branch at the end of one day"
     description: >
       Periodic snapshot stok. **Grain: satu batch di satu cabang pada akhir satu hari (WIB)**,
       hanya posisi dengan stok > 0. Diisi dari riwayat versi `stock_batch` di raw.
@@ -96,6 +106,11 @@ models:
         description: Sisa hari sampai kedaluwarsa, dihitung dari tanggal snapshot.
 
   - name: fct_purchase_order_line
+    config:
+      meta:
+        kind: "fact"
+        fact_type: "accumulating_snapshot"
+        grain: "One purchase order line"
     description: >
       Accumulating snapshot pembelian. **Grain: satu baris purchase order.** Tonggak:
       dipesan, diterima pertama, diterima lengkap, dibayar (`date_key = -1` bila belum terjadi).
@@ -132,6 +147,11 @@ models:
         description: Penerimaan pertama kurang dari jumlah yang dipesan.
 
   - name: fct_stock_movement
+    config:
+      meta:
+        kind: "fact"
+        fact_type: "transaction"
+        grain: "One stock movement of one batch at one branch"
     description: >
       Transaction fact pergerakan stok. **Grain: satu pergerakan stok satu batch di satu cabang**
       (receipt, sale, void_return, transfer_out, transfer_in, adjustment). `qty` bertanda:

@@ -2,6 +2,11 @@ version: 2
 
 models:
   - name: dim_product
+    config:
+      meta:
+        kind: "dimension"
+        scd: 2
+        summary: "Products, versioned when name, category, drug class, prescription rule or price changes"
     description: >
       Produk, SCD Type 2. Versi baru dibuat saat nama, kategori, golongan obat, status resep,
       harga jual, atau status hapus berubah. Titik perubahan berasal dari riwayat baris
@@ -37,6 +42,11 @@ models:
         description: True untuk versi yang berlaku sekarang.
 
   - name: dim_member
+    config:
+      meta:
+        kind: "dimension"
+        scd: 2
+        summary: "Loyalty members, versioned by city and tier"
     description: >
       Member, SCD Type 2 untuk kota domisili, tier, dan status hapus; atribut identitas
       memakai nilai terbaru. Baris `member_key = '-1'` mewakili pembeli non-member.
@@ -62,6 +72,11 @@ models:
         description: True di versi setelah member dihapus (soft delete di OLTP).
 
   - name: dim_employee
+    config:
+      meta:
+        kind: "dimension"
+        scd: 2
+        summary: "Staff, versioned by branch and role"
     description: >
       Karyawan, SCD Type 2 untuk cabang penempatan dan peran. Baris `employee_key = '-1'`
       untuk pergerakan tanpa petugas tercatat.
@@ -85,6 +100,11 @@ models:
                 where: employee_id >= 0
 
   - name: dim_branch
+    config:
+      meta:
+        kind: "dimension"
+        scd: 1
+        summary: "Eight pharmacies and the central warehouse"
     description: Cabang apotek dan gudang pusat, SCD Type 1.
     columns:
       - name: branch_key
@@ -93,6 +113,11 @@ models:
         data_tests: [unique, not_null]
 
   - name: dim_supplier
+    config:
+      meta:
+        kind: "dimension"
+        scd: 1
+        summary: "Pharmaceutical wholesalers"
     description: Supplier (pedagang besar farmasi), SCD Type 1.
     columns:
       - name: supplier_key
@@ -101,6 +126,11 @@ models:
         data_tests: [unique, not_null]
 
   - name: dim_batch
+    config:
+      meta:
+        kind: "dimension"
+        scd: 1
+        summary: "Supplier lots with expiry date and shelf life at receipt"
     description: >
       Batch (lot) dari supplier, SCD Type 1. `shelf_days_at_receipt` = sisa umur simpan saat
       batch pertama kali diterima; `is_short_dated` menandai batch dengan sisa < 210 hari.
@@ -116,6 +146,10 @@ models:
         data_tests: [not_null]
 
   - name: dim_date
+    config:
+      meta:
+        kind: "dimension"
+        summary: "Calendar with national holidays and the rainy season"
     description: >
       Kalender WIB dengan hari libur nasional dan musim hujan (November–Maret), plus baris
       `date_key = -1` untuk tonggak yang belum terjadi.
@@ -128,6 +162,10 @@ models:
         data_tests: [unique]
 
   - name: dim_sale_profile
+    config:
+      meta:
+        kind: "dimension"
+        summary: "Junk dimension: payment method, prescription, member, late sync"
     description: >
       Junk dimension per transaksi: metode bayar (atau "split"), dengan/tanpa resep,
       member/umum, dan telat sinkron (> 1 jam setelah transaksi).

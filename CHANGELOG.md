@@ -2,6 +2,7 @@
 
 | Tanggal | PR | Perubahan | Spesifikasi / ADR |
 | --- | --- | --- | --- |
+| 2026-12-18 | – | Fase 9: ekspor JSON untuk situs warehouse.vvizh.com (kontrak v1); meta Inggris di model marts | spesifikasi situs §5 (repo `vvizh-warehouse`, belum publik) |
 | 2026-12-18 | – | `CLAUDE.md`: bagian Struktur diperbarui (bukan rencana lagi; tambah `scripts/`, CI, `docs/`) | – |
 | 2026-12-18 | – | Semua kriteria selesai di spesifikasi §10 terpenuhi: CI lulus di GitHub dan dbt docs ter-deploy | [spesifikasi §10](docs/specs/pharmacy-warehouse.md#10-kriteria-selesai) |
 | 2026-12-18 | – | Repo publik di GitHub; deploy dbt docs juga dari run manual di `main`; badge CI dan link docs di README | [spesifikasi §9](docs/specs/pharmacy-warehouse.md#9-pengujian) |
@@ -14,6 +15,22 @@
 | 2026-12-17 | – | Fase 2: simulator data apotek + pytest invarian | [spesifikasi §5](docs/specs/pharmacy-warehouse.md#5-simulator), [ADR 0003](docs/adr/0003-data-sintetis-dengan-jam-simulasi.md) |
 | 2026-12-17 | – | Fase 1: skema OLTP Postgres, Docker Compose, smoke test, ERD | [spesifikasi §4](docs/specs/pharmacy-warehouse.md#4-oltp-postgres-skema-pharmacy) |
 | 2026-12-17 | – | Fondasi dokumen proyek | [spesifikasi](docs/specs/pharmacy-warehouse.md), ADR [0001](docs/adr/0001-stack-postgres-duckdb-dbt.md)–[0004](docs/adr/0004-raw-append-only-dan-scd2-dari-raw.md) |
+
+
+## 2026-12-18 — Fase 9: ekspor untuk warehouse.vvizh.com
+
+### Ditambah
+
+- `analysis/jsonout.py`: menulis hasil analisis sebagai JSON kontrak v1 (nilai mentah, kunci terurut, satu baris data per baris teks, desimal dibulatkan 6 angka).
+- `analysis/run.py` dan `analysis/10_oltp_vs_star/compare.py` menulis `export/results/NN.json` di samping markdown, dari query yang sama.
+- `scripts/export_site.py`: `export/case.json` (identitas kasus, periode dan jumlah cabang, jumlah model dan tes dbt, tabel marts dengan grain dan jumlah baris) dan `export/assets/architecture.svg`.
+- `export/` di-commit, dari build setahun (seed 42).
+- `tests/test_site_export.py`: konversi nilai, format JSON, ringkasan manifest dan warehouse.
+
+### Diubah
+
+- Model marts mendapat `config.meta` berbahasa Inggris: jenis tabel, jenis fakta, grain, SCD, dan ringkasan. Ikut tampil di dbt docs.
+- `scripts/build_all.py` menjalankan analisis 10 dan ekspor situs. CI menjalankan ekspor setelah analisis.
 
 ## 2026-12-18 — Proyek selesai
 
