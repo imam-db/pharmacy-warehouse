@@ -265,10 +265,10 @@ Saat menyiapkan CI ditemukan bahwa `ntile()` dan `order by` atas nilai seri memb
 
 - [x] `docker compose up` + satu perintah membangun semuanya dari nol: `uv run python scripts/build_all.py` (Docker Compose sendiri belum diuji di laptop pengembangan; CI memakai image `postgres:16` yang sama)
 - [x] Simulasi dengan seed yang sama menghasilkan warehouse yang identik (dua build 30 hari dari nol: sidik jari marts sama, `build_all.py --fingerprint`)
-- [ ] Semua tes dbt dan pytest lulus di CI (lulus saat semua langkah CI dijalankan lokal; menunggu repo GitHub)
+- [x] Semua tes dbt dan pytest lulus di CI ([run 2026-12-18](https://github.com/imam-db/pharmacy-warehouse/actions/runs/50306237874))
 - [x] ERD OLTP, diagram star schema, bus matrix, dan pernyataan grain ada di dokumen ([erd-oltp](../erd-oltp.md), [star-schema](../star-schema.md), §7)
 - [x] 10 analisis di bagian 8 lengkap dengan hasil dan temuan
-- [ ] dbt docs ter-deploy sebagai situs statis (workflow siap; aktif setelah repo ada di GitHub dengan Pages bersumber GitHub Actions)
+- [x] dbt docs ter-deploy sebagai situs statis ([imam-db.github.io/pharmacy-warehouse](https://imam-db.github.io/pharmacy-warehouse/))
 - [x] README menjelaskan cerita proyek dan keputusan desainnya dalam ≤ 5 menit baca
 
 ## 11. Di luar cakupan (untuk sekarang)

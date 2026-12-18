@@ -11,8 +11,8 @@ Rincian teknis: [specs/pharmacy-warehouse.md](specs/pharmacy-warehouse.md).
 | 4 | dbt: staging, intermediate, dimensi (termasuk SCD2 dari raw) | Selesai |
 | 5 | dbt: empat tabel fakta, tes generic dan rekonsiliasi | Selesai |
 | 6 | Analisis: 10 pertanyaan bisnis, perbandingan OLTP vs. star schema | Selesai |
-| 7 | CI GitHub Actions; deploy dbt docs sebagai situs statis | Selesai (menunggu repo GitHub) |
-| 8 | README final, diagram, kartu portfolio di vvizh | Selesai (kartu menunggu repo publik) |
+| 7 | CI GitHub Actions; deploy dbt docs sebagai situs statis | Selesai |
+| 8 | README final, diagram, kartu portfolio di vvizh | Selesai (kartu live di vvizh, PR imam-db/vvizh#28) |
 
 ## Pengembangan lanjutan (belum dijadwalkan)
 
