@@ -16,13 +16,16 @@ Showcase data engineering: OLTP jaringan apotek fiktif (Postgres) → data wareh
 - `uv run pytest` — unit test; tes integrasi jalan bila env `PHARMACY_TEST_DSN` di-set (skema di database itu di-reset)
 - Laptop pemilik tidak punya Docker, tapi ada Postgres 14 dan 18 lokal di `C:\Program Files\PostgreSQL`. Untuk tes, buat cluster sementara dengan `initdb` di folder temp dan port lain, jangan memakai cluster milik pemilik.
 
-## Struktur (rencana)
+## Struktur
 
 - `simulator/` — Python, menulis ke OLTP dengan jam simulasi dan seed tetap
 - `extract/` — extract incremental OLTP → `raw` DuckDB (append-only)
 - `oltp/` — DDL Postgres skema `pharmacy`
 - `warehouse/` — proyek dbt (staging → intermediate → marts)
 - `analysis/` — SQL pertanyaan bisnis beserta hasil dan temuan
+- `scripts/` — `build_all.py` (satu perintah) dan `check_incremental.py`
+- `.github/workflows/ci.yml` — CI dan deploy dbt docs ke GitHub Pages
+- `docs/` — spesifikasi, ADR, roadmap, ERD, star schema, diagram arsitektur
 
 ## Prinsip
 

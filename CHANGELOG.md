@@ -2,6 +2,7 @@
 
 | Tanggal | PR | Perubahan | Spesifikasi / ADR |
 | --- | --- | --- | --- |
+| 2026-12-18 | – | `CLAUDE.md`: bagian Struktur diperbarui (bukan rencana lagi; tambah `scripts/`, CI, `docs/`) | – |
 | 2026-12-18 | – | Semua kriteria selesai di spesifikasi §10 terpenuhi: CI lulus di GitHub dan dbt docs ter-deploy | [spesifikasi §10](docs/specs/pharmacy-warehouse.md#10-kriteria-selesai) |
 | 2026-12-18 | – | Repo publik di GitHub; deploy dbt docs juga dari run manual di `main`; badge CI dan link docs di README | [spesifikasi §9](docs/specs/pharmacy-warehouse.md#9-pengujian) |
 | 2026-12-18 | – | Fase 8: README akhir, diagram, satu perintah build, bukti reprodusibel | [spesifikasi §10](docs/specs/pharmacy-warehouse.md#10-kriteria-selesai) |
