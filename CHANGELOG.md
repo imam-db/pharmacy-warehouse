@@ -2,7 +2,8 @@
 
 | Tanggal | PR | Perubahan | Spesifikasi / ADR |
 | --- | --- | --- | --- |
-| 2026-12-18 | – | Fase 9: ekspor JSON untuk situs warehouse.vvizh.com (kontrak v1); meta Inggris di model marts | spesifikasi situs §5 (repo `vvizh-warehouse`, belum publik) |
+| 2026-12-18 | – | Push ke `main` dan pull request kembali memicu CI; catatan "Belum beres" ditutup | – |
+| 2026-12-18 | [#2](https://github.com/imam-db/pharmacy-warehouse/pull/2) | Fase 9: ekspor JSON untuk situs warehouse.vvizh.com (kontrak v1); meta Inggris di model marts | [spesifikasi situs §5](https://github.com/imam-db/vvizh-warehouse/blob/main/docs/specs/warehouse-site.md) |
 | 2026-12-18 | – | `CLAUDE.md`: bagian Struktur diperbarui (bukan rencana lagi; tambah `scripts/`, CI, `docs/`) | – |
 | 2026-12-18 | – | Semua kriteria selesai di spesifikasi §10 terpenuhi: CI lulus di GitHub dan dbt docs ter-deploy | [spesifikasi §10](docs/specs/pharmacy-warehouse.md#10-kriteria-selesai) |
 | 2026-12-18 | – | Repo publik di GitHub; deploy dbt docs juga dari run manual di `main`; badge CI dan link docs di README | [spesifikasi §9](docs/specs/pharmacy-warehouse.md#9-pengujian) |
@@ -16,6 +17,12 @@
 | 2026-12-17 | – | Fase 1: skema OLTP Postgres, Docker Compose, smoke test, ERD | [spesifikasi §4](docs/specs/pharmacy-warehouse.md#4-oltp-postgres-skema-pharmacy) |
 | 2026-12-17 | – | Fondasi dokumen proyek | [spesifikasi](docs/specs/pharmacy-warehouse.md), ADR [0001](docs/adr/0001-stack-postgres-duckdb-dbt.md)–[0004](docs/adr/0004-raw-append-only-dan-scd2-dari-raw.md) |
 
+
+## 2026-12-18 — CI terpicu lagi
+
+### Diperbaiki
+
+- Push ke `main` dan pull request kembali memicu GitHub Actions. Ini terlihat pertama kali di PR #2 ([run PR](https://github.com/imam-db/pharmacy-warehouse/actions/runs/50318434231)) dan merge-nya ke `main` ([run push](https://github.com/imam-db/pharmacy-warehouse/actions/runs/50319103133), termasuk deploy dbt docs). Tidak ada yang diubah di repo; perbaikannya terjadi di sisi GitHub, dan penyebab pastinya tetap tidak diketahui. Run manual (`gh workflow run ci.yml --ref main`) tidak lagi diperlukan.
 
 ## 2026-12-18 — Fase 9: ekspor untuk warehouse.vvizh.com
 
@@ -36,7 +43,7 @@
 
 ### Belum beres
 
-- Push ke `main` dan pull request belum memicu CI (diuji dengan PR #1); hanya run manual yang jalan, jadi masalahnya ada di sisi GitHub untuk repo ini. Penyebab pastinya belum diketahui. Pemicu `push` benar, actionlint bersih, push datang dari akun pemilik dengan token biasa, dan tidak ada penanda `[skip ci]`. Mendaftarkan ulang workflow dan commit dengan email noreply GitHub tidak membantu. GitHub mencatat setiap push dan membuat check suite untuk aplikasi lain, tapi tidak untuk GitHub Actions. Sementara ini CI dijalankan manual: `gh workflow run ci.yml --ref main`.
+- Push ke `main` dan pull request belum memicu CI (diuji dengan PR #1); hanya run manual yang jalan, jadi masalahnya ada di sisi GitHub untuk repo ini. Penyebab pastinya belum diketahui. Pemicu `push` benar, actionlint bersih, push datang dari akun pemilik dengan token biasa, dan tidak ada penanda `[skip ci]`. Mendaftarkan ulang workflow dan commit dengan email noreply GitHub tidak membantu. GitHub mencatat setiap push dan membuat check suite untuk aplikasi lain, tapi tidak untuk GitHub Actions. Sementara ini CI dijalankan manual: `gh workflow run ci.yml --ref main`. *(Beres sejak PR #2, lihat entri "CI terpicu lagi".)*
 
 ### Diubah
 
