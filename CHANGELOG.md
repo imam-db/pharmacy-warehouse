@@ -16,6 +16,10 @@
 
 ## 2026-12-18 — Proyek selesai
 
+### Diperbaiki
+
+- Push ke `main` tidak memicu CI sejak repo dibuat (hanya run manual yang jalan), padahal pemicu `push` benar dan actionlint bersih. Workflow didaftarkan ulang di GitHub (nonaktif lalu aktif lagi).
+
 ### Diubah
 
 - Spesifikasi §10: kriteria "tes lulus di CI" dan "dbt docs ter-deploy" dicentang, dengan tautan ke run CI dan situs docs. Semua kriteria selesai kini terpenuhi.
