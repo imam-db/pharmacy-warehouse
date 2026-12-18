@@ -6,6 +6,10 @@
 | [adr/](adr/README.md) | **Kenapa** keputusan besar diambil |
 | [specs/](specs/) | Rincian teknis fitur, ditulis sebelum implementasi |
 | [roadmap.md](roadmap.md) | Rencana per fase dan statusnya |
+| [erd-oltp.md](erd-oltp.md) | ERD skema OLTP Postgres |
+| [star-schema.md](star-schema.md) | Alur data, diagram star schema, dan grain setiap fakta |
+| [architecture.svg](architecture.svg) | Diagram arsitektur untuk README dan kartu portfolio |
+| [../analysis/README.md](../analysis/README.md) | Temuan 10 analisis bisnis |
 
 ## Alur kerja
 

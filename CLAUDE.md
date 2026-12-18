@@ -9,6 +9,7 @@ Showcase data engineering: OLTP jaringan apotek fiktif (Postgres) → data wareh
 - `uv run python -m simulator [--days N] [--seed S] [--reset] [--extract-to data/pharmacy.duckdb]` — isi OLTP (DSN: `--dsn` atau env `PHARMACY_OLTP_DSN`), opsional extract tiap hari simulasi
 - `uv run python -m extract` — satu kali extract incremental ke DuckDB (`PHARMACY_DUCKDB_PATH`, bawaan `data/pharmacy.duckdb`)
 - `uv run dbt build --project-dir warehouse --profiles-dir warehouse` — model + tes dbt (jalankan dari root repo; path DuckDB relatif ke root)
+- `uv run python scripts/build_all.py [--days N] [--fingerprint]` — semuanya dari nol: simulasi + extract, dbt build, analisis
 - `uv run sqlfluff lint warehouse/models warehouse/tests warehouse/macros analysis` — lint SQL (`sqlfluff fix` untuk merapikan); CI gagal bila ada pelanggaran
 - `uv run python scripts/check_incremental.py` — uji fct_sales_line incremental vs full refresh (menulis ulang warehouse DuckDB)
 - `uv run python analysis/run.py [NN ...]` — jalankan analisis 1–9, tulis `analysis/results/`; analisis 10: `analysis/10_oltp_vs_star/compare.py` (butuh OLTP berisi simulasi seed yang sama)
