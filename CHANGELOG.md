@@ -16,9 +16,9 @@
 
 ## 2026-12-18 — Proyek selesai
 
-### Diperbaiki
+### Belum beres
 
-- Push ke `main` tidak memicu CI sejak repo dibuat (hanya run manual yang jalan), padahal pemicu `push` benar dan actionlint bersih. Mendaftarkan ulang workflow (nonaktif lalu aktif lagi) tidak membantu. Yang beda dari repo lain yang push-nya memicu CI hanyalah email author commit, jadi commit ini memakai email noreply GitHub untuk menguji dugaan itu.
+- Push ke `main` belum memicu CI; penyebabnya belum diketahui. Pemicu `push` benar, actionlint bersih, push datang dari akun pemilik dengan token biasa, dan tidak ada penanda `[skip ci]`. Mendaftarkan ulang workflow dan commit dengan email noreply GitHub tidak membantu. GitHub mencatat setiap push dan membuat check suite untuk aplikasi lain, tapi tidak untuk GitHub Actions. Sementara ini CI dijalankan manual: `gh workflow run ci.yml --ref main`.
 
 ### Diubah
 
