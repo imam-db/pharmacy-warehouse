@@ -1,4 +1,4 @@
--- Snapshot hari terakhir harus sama dengan state stock_batch terbaru di sumber.
+-- The last day's snapshot must equal the latest stock_batch state in the source.
 
 with last_snapshot as (
     select

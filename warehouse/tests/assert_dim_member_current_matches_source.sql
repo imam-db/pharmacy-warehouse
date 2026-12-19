@@ -1,5 +1,5 @@
--- Versi member yang berlaku sekarang harus sama dengan state terbaru di sumber
--- (kota, tier, status hapus), dan setiap member di sumber punya tepat satu versi aktif.
+-- The member version in effect now must equal the latest state in the source
+-- (city, tier, deleted status), and every member in the source has exactly one current version.
 
 with latest as (
     select
@@ -24,7 +24,7 @@ current_version as (
 
 select
     coalesce(l.member_id, cv.member_id) as member_id,
-    'beda atau hilang' as problem
+    'differs or missing' as problem
 from latest as l
 full outer join current_version as cv on cv.member_id = l.member_id
 where l.member_id is null

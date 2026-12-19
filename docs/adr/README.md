@@ -1,11 +1,12 @@
 # Architecture Decision Records
 
-Catatan **kenapa** keputusan besar diambil. ADR yang sudah diterima tidak diubah isinya; bila keputusan berubah, tulis ADR baru dan tandai yang lama "Digantikan oleh NNNN". Templat: [templat.md](templat.md).
+Notes on **why** big decisions were made. An accepted ADR is not edited; if a decision changes, write a new ADR and mark the old one "Superseded by NNNN". Template: [template.md](template.md).
 
-| No. | Judul | Status | Tanggal |
+| No. | Title | Status | Date |
 | --- | --- | --- | --- |
-| [0001](0001-stack-postgres-duckdb-dbt.md) | Stack: Postgres sebagai OLTP, DuckDB sebagai warehouse, dbt untuk transformasi | Diterima | 2026-12-17 |
-| [0002](0002-pemodelan-dimensional-kimball.md) | Pemodelan dimensional Kimball (star schema) untuk lapisan marts | Diterima | 2026-12-17 |
-| [0003](0003-data-sintetis-dengan-jam-simulasi.md) | Data sintetis dari simulator dengan jam simulasi dan seed tetap | Diterima | 2026-12-17 |
-| [0004](0004-raw-append-only-dan-scd2-dari-raw.md) | Lapisan raw append-only, dan SCD2 dibangun dari riwayat raw | Diterima | 2026-12-17 |
-| [0005](0005-konvensi-kunci-dan-rentang-dimensi.md) | Konvensi kunci dan rentang waktu dimensi | Diterima | 2026-12-17 |
+| [0001](0001-stack-postgres-duckdb-dbt.md) | Stack: Postgres as OLTP, DuckDB as the warehouse, dbt for transformation | Accepted | 2026-12-17 |
+| [0002](0002-kimball-dimensional-modelling.md) | Kimball dimensional modelling (star schema) for the marts layer | Accepted | 2026-12-17 |
+| [0003](0003-synthetic-data-with-simulated-clock.md) | Synthetic data from a simulator with a simulated clock and a fixed seed | Accepted | 2026-12-17 |
+| [0004](0004-append-only-raw-and-scd2-from-raw.md) | Append-only raw layer, and SCD2 built from the raw history | Accepted | 2026-12-17 |
+| [0005](0005-key-and-dimension-range-conventions.md) | Key and dimension time-range conventions | Accepted | 2026-12-17 |
+| [0006](0006-english-only.md) | Code, docs and commit messages in English | Accepted | 2026-12-19 |

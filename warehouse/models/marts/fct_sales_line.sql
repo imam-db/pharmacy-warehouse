@@ -7,16 +7,16 @@
     )
 }}
 
--- Fakta transaksi penjualan. Grain: satu baris item di satu transaksi kasir (sale_line_id).
+-- Sales transaction fact. Grain: one item row in one cashier sale (sale_line_id).
 --
--- Dimensi SCD2 (produk, member, kasir) dipilih berdasarkan waktu transaksi (sold_at), jadi
--- harga, kategori, tier, dan cabang kasir yang tercatat adalah yang berlaku saat itu.
--- Transaksi yang dibatalkan tetap ada dengan is_voided = true (filter saat analisis penjualan).
+-- SCD2 dimensions (product, member, cashier) are chosen by the time of the sale (sold_at), so the
+-- price, category, tier, and cashier branch recorded are the ones in effect at that time.
+-- Voided sales stay with is_voided = true (filter them in sales analysis).
 --
--- Incremental: baris diproses ulang bila versi sale_line atau sale-nya terambil oleh extract
--- setelah run terakhir (jendela 3 hari sebagai margin keamanan). Karena acuannya waktu
--- extract, bukan sold_at, transaksi dari kasir offline yang telat masuk dan void di hari
--- berikutnya otomatis ikut terproses.
+-- Incremental: a row is reprocessed when its sale_line or sale version was picked up by an extract
+-- after the last run (3-day window as a safety margin). Because the reference is the extract
+-- time, not sold_at, sales from offline cashiers that arrive late and voids on the next
+-- day are processed automatically.
 
 with sale as (
     select * from {{ ref('stg_sale') }}
@@ -83,7 +83,7 @@ select
     md5(cast(base.batch_id as varchar)) as batch_key,
     {{ sale_profile_key('base.payment_method', 'base.prescription_id is not null',
                         'base.member_id is not null', "base.sync_delay > interval 1 hour") }} as sale_profile_key,
-    -- dimensi degeneratif
+    -- degenerate dimensions
     base.sale_id,
     base.sale_no,
     base.line_no,
@@ -93,7 +93,7 @@ select
     base.sold_at,
     base.synced_at,
     base.voided_at,
-    -- ukuran
+    -- measures
     base.qty,
     base.unit_price,
     base.gross_amount,

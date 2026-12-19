@@ -1,6 +1,6 @@
--- Penjualan bersih per bulan × kategori × kota × member/non-member, langsung di OLTP (Postgres).
--- Tujuh tabel dan enam join. Kategori yang didapat adalah kategori *saat ini*: OLTP tidak menyimpan
--- riwayat reklasifikasi, jadi produk yang pindah kategori dihitung di kategori barunya untuk seluruh tahun.
+-- Net sales per month × category × city × member/non-member, directly on the OLTP (Postgres).
+-- Seven tables and six joins. The category obtained is the *current* category: the OLTP does not keep
+-- reclassification history, so a product that moved category is counted in its new category for the whole year.
 select
     cast(date_trunc('month', s.sold_at at time zone 'Asia/Jakarta') as date) as month,
     pc.name as category,

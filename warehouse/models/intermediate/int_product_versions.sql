@@ -1,8 +1,8 @@
--- Versi SCD2 produk. Riwayat produk berasal dari dua sumber dengan jadwal berbeda:
---   * atribut produk (mis. kategori) dari versi baris `product` di raw
---   * harga jual dari `product_price` (rentang valid_from/valid_to milik OLTP)
--- Setiap titik perubahan dari kedua sumber menjadi kandidat versi, lalu atribut saat itu
--- diambil dengan ASOF JOIN (versi terakhir yang berlaku pada atau sebelum titik itu).
+-- SCD2 versions of products. Product history comes from two sources on different schedules:
+--   * product attributes (e.g. category) from the `product` row versions in raw
+--   * selling price from `product_price` (the OLTP's own valid_from/valid_to ranges)
+-- Every change point from both sources becomes a candidate version, then the attributes at
+-- that time are picked with an ASOF JOIN (the last version in effect at or before that point).
 
 with product as (
     select

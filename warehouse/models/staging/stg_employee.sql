@@ -1,5 +1,5 @@
--- Karyawan; branch_id berubah saat mutasi.
--- Satu baris per versi (kunci, updated_at); is_latest = state terbaru.
+-- Employees; branch_id changes on transfer.
+-- One row per version (key, updated_at); is_latest = latest state.
 with versions as (
     {{ raw_versions('employee', 'employee_id') }}
 )

@@ -1,5 +1,5 @@
--- Member; kota dan tier bisa berubah, soft delete lewat deleted_at.
--- Satu baris per versi (kunci, updated_at); is_latest = state terbaru.
+-- Members; city and tier can change, soft delete via deleted_at.
+-- One row per version (key, updated_at); is_latest = latest state.
 with versions as (
     {{ raw_versions('member', 'member_id') }}
 )

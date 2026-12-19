@@ -1,4 +1,4 @@
--- Dimensi cabang, SCD Type 1 (nilai terbaru).
+-- Branch dimension, SCD Type 1 (latest values).
 
 select
     md5(cast(b.branch_id as varchar)) as branch_key,

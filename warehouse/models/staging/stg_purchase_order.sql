@@ -1,5 +1,5 @@
--- Purchase order ke supplier.
--- Satu baris per versi (kunci, updated_at); is_latest = state terbaru.
+-- Purchase orders to suppliers.
+-- One row per version (key, updated_at); is_latest = latest state.
 with versions as (
     {{ raw_versions('purchase_order', 'po_id') }}
 )

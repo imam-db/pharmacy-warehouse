@@ -1,7 +1,7 @@
-"""Invarian data hasil simulasi (spesifikasi §5) diperiksa langsung di OLTP.
+"""Invariants of the simulated data (spec §5), checked directly on the OLTP.
 
-Butuh Postgres kosong yang boleh di-reset: set env PHARMACY_TEST_DSN.
-Skema `pharmacy` di database itu akan dihapus dan dibuat ulang.
+Needs an empty Postgres that may be reset: set env PHARMACY_TEST_DSN.
+The `pharmacy` schema in that database is dropped and recreated.
 """
 
 from __future__ import annotations
@@ -16,9 +16,9 @@ from simulator.db import connect, reset_schema
 from simulator.engine import Simulation
 
 DSN = os.environ.get("PHARMACY_TEST_DSN")
-pytestmark = pytest.mark.skipif(not DSN, reason="PHARMACY_TEST_DSN belum di-set")
+pytestmark = pytest.mark.skipif(not DSN, reason="PHARMACY_TEST_DSN is not set")
 
-# Konfigurasi kecil, tapi semua fenomena dijadwalkan muncul di dalam rentangnya.
+# Small configuration, but every phenomenon is scheduled to appear within its range.
 CFG = SimConfig(seed=7, start=date(2025, 1, 1), days=40, price_change_days=(10, 25), reclass_day=20,
                 mutation_every_days=10, offline_prob=0.08, void_prob=0.02)
 
@@ -101,7 +101,7 @@ def test_obat_resep_selalu_dengan_resep(db):
           JOIN pharmacy.product p USING (product_id)
          WHERE p.requires_prescription AND s.prescription_id IS NULL
     """) == 0
-    # Sebaliknya, resep hanya dibuat bila ada obat resep di transaksinya.
+    # Conversely, a prescription is only created when the sale contains a prescription drug.
     assert scalar(conn, """
         SELECT count(*) FROM pharmacy.sale s
          WHERE s.prescription_id IS NOT NULL
@@ -145,25 +145,25 @@ def test_updated_at_tidak_mendahului_created_at(db):
 def test_semua_fenomena_muncul(db):
     conn, *_ = db
     checks = {
-        "penjualan telat sinkron (> 1 jam)": "SELECT count(*) FROM pharmacy.sale WHERE synced_at > sold_at + interval '1 hour'",
-        "transaksi void": "SELECT count(*) FROM pharmacy.sale WHERE status = 'voided'",
-        "kenaikan harga": "SELECT count(*) FROM pharmacy.product_price WHERE valid_to IS NOT NULL",
-        "produk pindah kategori": "SELECT count(*) FROM pharmacy.product WHERE updated_at > created_at",
-        "mutasi karyawan": "SELECT count(*) FROM pharmacy.employee WHERE updated_at > created_at",
-        "member pindah kota / naik tier": "SELECT count(*) FROM pharmacy.member WHERE updated_at > created_at AND deleted_at IS NULL",
-        "member dihapus (soft delete)": "SELECT count(*) FROM pharmacy.member WHERE deleted_at IS NOT NULL",
-        "batch kedaluwarsa dimusnahkan": "SELECT count(*) FROM pharmacy.stock_adjustment WHERE reason = 'expired'",
-        "stock opname": "SELECT count(*) FROM pharmacy.stock_adjustment WHERE reason = 'opname'",
-        "PO diterima bertahap": "SELECT count(*) FROM (SELECT po_id FROM pharmacy.goods_receipt GROUP BY po_id HAVING count(*) > 1) x",
-        "PO dibayar": "SELECT count(*) FROM pharmacy.purchase_order WHERE status = 'paid'",
-        "transfer ke cabang": "SELECT count(*) FROM pharmacy.stock_transfer WHERE status = 'received'",
+        "sales synced late (> 1 hour)": "SELECT count(*) FROM pharmacy.sale WHERE synced_at > sold_at + interval '1 hour'",
+        "voided sales": "SELECT count(*) FROM pharmacy.sale WHERE status = 'voided'",
+        "price increases": "SELECT count(*) FROM pharmacy.product_price WHERE valid_to IS NOT NULL",
+        "products moved to another category": "SELECT count(*) FROM pharmacy.product WHERE updated_at > created_at",
+        "employee transfers": "SELECT count(*) FROM pharmacy.employee WHERE updated_at > created_at",
+        "members moved city / changed tier": "SELECT count(*) FROM pharmacy.member WHERE updated_at > created_at AND deleted_at IS NULL",
+        "members deleted (soft delete)": "SELECT count(*) FROM pharmacy.member WHERE deleted_at IS NOT NULL",
+        "expired batches written off": "SELECT count(*) FROM pharmacy.stock_adjustment WHERE reason = 'expired'",
+        "stock count": "SELECT count(*) FROM pharmacy.stock_adjustment WHERE reason = 'opname'",
+        "POs received in parts": "SELECT count(*) FROM (SELECT po_id FROM pharmacy.goods_receipt GROUP BY po_id HAVING count(*) > 1) x",
+        "POs paid": "SELECT count(*) FROM pharmacy.purchase_order WHERE status = 'paid'",
+        "transfers to branches": "SELECT count(*) FROM pharmacy.stock_transfer WHERE status = 'received'",
     }
     missing = [label for label, sql in checks.items() if scalar(conn, sql) == 0]
-    assert not missing, f"tidak muncul: {missing}"
+    assert not missing, f"did not appear: {missing}"
 
 
 def test_tidak_ada_penjualan_tertahan_di_akhir_simulasi(db):
-    """Semua transaksi offline sudah tersinkron sebelum hari terakhir, jadi ledger di atas lengkap."""
+    """All offline sales are synced before the last day, so the ledger above is complete."""
     conn, *_ = db
     last_day = date.fromordinal(CFG.start.toordinal() + CFG.days - 1)
     assert scalar(conn, "SELECT max((synced_at AT TIME ZONE 'Asia/Jakarta')::date) FROM pharmacy.sale") <= last_day

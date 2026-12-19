@@ -1,14 +1,14 @@
-"""Bandingkan satu pertanyaan bisnis di OLTP (Postgres) dan star schema (DuckDB).
+"""Compare one business question on the OLTP (Postgres) and on the star schema (DuckDB).
 
-Mengukur panjang query, jumlah join, waktu eksekusi (median 5 kali), menyimpan rencana eksekusi
-(EXPLAIN ANALYZE), dan membandingkan hasilnya. OLTP dan warehouse harus berasal dari simulasi dengan
-seed yang sama. Jalankan dari root repo:
+Measures query length, number of joins and execution time (median of 5 runs), saves the execution plans
+(EXPLAIN ANALYZE), and compares the results. The OLTP and the warehouse must come from a simulation with
+the same seed. Run from the repo root:
 
     PHARMACY_OLTP_DSN=postgresql://... uv run python analysis/10_oltp_vs_star/compare.py
 
-Hasil ditulis ke analysis/results/10_oltp_vs_star.md, rencana eksekusi ke analysis/results/10_plan_*.txt, dan nilai
-mentahnya ke export/results/10.json untuk situs (analysis/jsonout.py). Waktu eksekusi adalah hasil ukur, jadi berubah
-di setiap run; nilai lainnya deterministik.
+The results are written to analysis/results/10_oltp_vs_star.md, the execution plans to analysis/results/10_plan_*.txt,
+and the raw values to export/results/10.json for the site (analysis/jsonout.py). Execution time is a measurement, so it
+changes on every run; everything else is deterministic.
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ import duckdb
 import psycopg
 
 HERE = Path(__file__).parent
-sys.path.insert(0, str(HERE.parents[1]))  # root repo, supaya simulator bisa diimpor
+sys.path.insert(0, str(HERE.parents[1]))  # repo root, so simulator can be imported
 
 from analysis import jsonout  # noqa: E402
 from simulator.db import DEFAULT_DSN  # noqa: E402
@@ -39,9 +39,9 @@ def body(sql: str) -> str:
 
 def shape(sql: str) -> dict[str, int]:
     return {
-        "baris": len(sql.splitlines()),
+        "lines": len(sql.splitlines()),
         "join": len(re.findall(r"\bjoin\b", sql, re.I)),
-        "kondisi join": len(re.findall(r"\bon\b|\busing\b", sql, re.I)),
+        "join conditions": len(re.findall(r"\bon\b|\busing\b", sql, re.I)),
     }
 
 
@@ -70,7 +70,7 @@ def main() -> None:
     (RESULTS / "10_plan_oltp_postgres.txt").write_text(pg_plan + "\n", encoding="utf-8", newline="\n")
     (RESULTS / "10_plan_star_duckdb.txt").write_text(dk_plan + "\n", encoding="utf-8", newline="\n")
 
-    # Bandingkan hasil: total per kategori di kedua sisi.
+    # Compare results: total per category on both sides.
     def by_category(rows):
         out: dict[str, Decimal] = {}
         for _month, category, _city, _member, net in rows:
@@ -81,7 +81,7 @@ def main() -> None:
     total_pg, total_dk = sum(pg_cat.values()), sum(dk_cat.values())
     diffs = sorted(
         ((c, pg_cat.get(c, Decimal(0)), dk_cat.get(c, Decimal(0))) for c in pg_cat.keys() | dk_cat.keys()),
-        key=lambda x: -abs(x[1] - x[2]),
+        key=lambda x: (-abs(x[1] - x[2]), x[0]),  # name breaks ties, so the order is stable across runs
     )
 
     sp, ss = shape(oltp_sql), shape(star_sql)
@@ -89,52 +89,51 @@ def main() -> None:
         "# 10_oltp_vs_star",
         "",
         "SQL: [`oltp.sql`](../10_oltp_vs_star/oltp.sql) (Postgres), [`star.sql`](../10_oltp_vs_star/star.sql) (DuckDB). "
-        "Rencana eksekusi: [`10_plan_oltp_postgres.txt`](10_plan_oltp_postgres.txt), "
+        "Execution plans: [`10_plan_oltp_postgres.txt`](10_plan_oltp_postgres.txt), "
         "[`10_plan_star_duckdb.txt`](10_plan_star_duckdb.txt).",
         "",
-        "## Bentuk query dan waktu eksekusi",
+        "## Query shape and execution time",
         "",
         "| | OLTP (Postgres) | Star schema (DuckDB) |",
         "| --- | --- | --- |",
-        f"| Baris SQL | {sp['baris']} | {ss['baris']} |",
+        f"| SQL lines | {sp['lines']} | {ss['lines']} |",
         f"| Join | {sp['join']} | {ss['join']} |",
-        f"| Baris hasil | {len(pg_rows):,} | {len(dk_rows):,} |".replace(",", "."),
-        f"| Waktu (median {RUNS}×) | {pg_ms:,.0f} ms | {dk_ms:,.0f} ms |".replace(",", "."),
+        f"| Result rows | {len(pg_rows):,} | {len(dk_rows):,} |",
+        f"| Time (median of {RUNS} runs) | {pg_ms:,.0f} ms | {dk_ms:,.0f} ms |",
         "",
-        "## Total penjualan bersih",
+        "## Total net sales",
         "",
-        "| OLTP | Star | Selisih |",
+        "| OLTP | Star | Difference |",
         "| --- | --- | --- |",
-        f"| {total_pg:,.0f} | {total_dk:,.0f} | {total_dk - total_pg:,.0f} |".replace(",", "."),
+        f"| {total_pg:,.0f} | {total_dk:,.0f} | {total_dk - total_pg:,.0f} |",
         "",
-        "## Kategori dengan selisih (kategori saat ini vs kategori saat transaksi)",
+        "## Categories that differ (current category vs category at transaction time)",
         "",
-        "| Kategori | OLTP (juta) | Star (juta) | Selisih (juta) |",
+        "| Category | OLTP (million) | Star (million) | Difference (million) |",
         "| --- | --- | --- | --- |",
     ]
     for category, a, b in diffs:
         if a != b:
-            md.append(f"| {category} | {a / 1_000_000:,.2f} | {b / 1_000_000:,.2f} | {(b - a) / 1_000_000:+,.2f} |"
-                      .replace(",", "_").replace(".", ",").replace("_", "."))
+            md.append(f"| {category} | {a / 1_000_000:,.2f} | {b / 1_000_000:,.2f} | {(b - a) / 1_000_000:+,.2f} |")
     (RESULTS / "10_oltp_vs_star.md").write_text("\n".join(md) + "\n", encoding="utf-8", newline="\n")
 
     shape_cols = ["ukuran", "oltp_postgres", "star_duckdb"]
     tables = [
         jsonout.table(
-            "Bentuk query dan waktu eksekusi", shape_cols, ["VARCHAR", "DOUBLE", "DOUBLE"],
+            "Query shape and execution time", shape_cols, ["VARCHAR", "DOUBLE", "DOUBLE"],
             [
-                ("baris_sql", sp["baris"], ss["baris"]),
+                ("baris_sql", sp["lines"], ss["lines"]),
                 ("join", sp["join"], ss["join"]),
                 ("baris_hasil", len(pg_rows), len(dk_rows)),
                 (f"waktu_median_{RUNS}x_ms", round(pg_ms), round(dk_ms)),
             ],
         ),
         jsonout.table(
-            "Total penjualan bersih", ["oltp", "star", "selisih"], ["DECIMAL", "DECIMAL", "DECIMAL"],
+            "Total net sales", ["oltp", "star", "selisih"], ["DECIMAL", "DECIMAL", "DECIMAL"],
             [(total_pg, total_dk, total_dk - total_pg)],
         ),
         jsonout.table(
-            "Kategori dengan selisih (kategori saat ini vs kategori saat transaksi)",
+            "Categories that differ (current category vs category at transaction time)",
             ["kategori", "oltp", "star", "selisih"], ["VARCHAR", "DECIMAL", "DECIMAL", "DECIMAL"],
             [(c, a, b, b - a) for c, a, b in diffs if a != b],
         ),

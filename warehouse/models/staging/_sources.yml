@@ -4,51 +4,51 @@ sources:
   - name: raw
     schema: raw
     description: >
-      Salinan append-only tabel OLTP `pharmacy`, diisi oleh extract incremental (extract/).
-      Setiap versi baris yang terlihat saat extract disimpan dengan `_extracted_at` dan `_batch_id`.
+      Append-only copy of the OLTP `pharmacy` tables, filled by the incremental extract (extract/).
+      Every row version seen during an extract is stored with `_extracted_at` and `_batch_id`.
     loaded_at_field: _extracted_at
     tables:
       - name: _extract_run
-        description: "Satu baris per jalan extract (batch_id, extracted_at, total_rows)."
+        description: "One row per extract run (batch_id, extracted_at, total_rows)."
       - name: city
-        description: "Kota dan provinsi."
+        description: "Cities and provinces."
       - name: branch
-        description: "Cabang apotek dan gudang pusat."
+        description: "Pharmacy branches and the central warehouse."
       - name: employee
-        description: "Karyawan; branch_id berubah saat mutasi."
+        description: "Employees; branch_id changes on transfer."
       - name: product_category
-        description: "Kategori terapi produk."
+        description: "Therapeutic product categories."
       - name: product
-        description: "Produk (nama generik); category_id bisa berubah."
+        description: "Products (generic names); category_id can change."
       - name: product_price
-        description: "Riwayat harga jual; valid_to NULL = harga aktif."
+        description: "Selling price history; valid_to NULL = active price."
       - name: supplier
-        description: "Supplier (PBF)."
+        description: "Suppliers (PBF)."
       - name: member
-        description: "Member; kota dan tier bisa berubah, soft delete lewat deleted_at."
+        description: "Members; city and tier can change, soft delete via deleted_at."
       - name: purchase_order
-        description: "Purchase order ke supplier."
+        description: "Purchase orders to suppliers."
       - name: purchase_order_line
-        description: "Baris purchase order."
+        description: "Purchase order lines."
       - name: batch
-        description: "Lot dari supplier: nomor batch, kedaluwarsa, biaya per unit."
+        description: "Lot from a supplier: batch number, expiry, cost per unit."
       - name: goods_receipt
-        description: "Penerimaan barang dari supplier."
+        description: "Goods received from suppliers."
       - name: goods_receipt_line
-        description: "Baris penerimaan barang; setiap baris membawa satu batch."
+        description: "Goods receipt lines; each line carries one batch."
       - name: stock_batch
-        description: "Stok per cabang per batch (state; riwayat ada di versi raw)."
+        description: "Stock per branch per batch (state; history is in the raw versions)."
       - name: stock_transfer
-        description: "Transfer stok dari gudang ke cabang."
+        description: "Stock transfers from the warehouse to branches."
       - name: stock_transfer_line
-        description: "Baris transfer stok per batch."
+        description: "Stock transfer lines per batch."
       - name: stock_adjustment
-        description: "Penyesuaian stok: rusak, hilang, kedaluwarsa, stock opname."
+        description: "Stock adjustments: damaged, lost, expired, stock count."
       - name: prescription
-        description: "Resep dokter yang ditebus."
+        description: "Redeemed doctor prescriptions."
       - name: sale
-        description: "Transaksi kasir; synced_at > sold_at untuk kasir yang sempat offline."
+        description: "Cashier sales; synced_at > sold_at for cashiers that went offline."
       - name: sale_line
-        description: "Baris transaksi; produk diturunkan dari batch."
+        description: "Sale lines; the product is derived from the batch."
       - name: payment
-        description: "Pembayaran; satu transaksi bisa dibayar dengan lebih dari satu metode."
+        description: "Payments; one sale can be paid with more than one method."

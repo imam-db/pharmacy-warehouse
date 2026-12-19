@@ -1,1 +1,1 @@
-"""Simulator aplikasi jaringan apotek fiktif yang menulis ke OLTP Postgres (lihat docs/specs/pharmacy-warehouse.md §5)."""
+"""Simulator of a fictional pharmacy chain application that writes to the OLTP Postgres (see docs/specs/pharmacy-warehouse.md §5)."""

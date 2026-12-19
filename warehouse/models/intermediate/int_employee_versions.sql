@@ -1,4 +1,4 @@
--- Versi SCD2 karyawan. Dilacak: cabang penempatan (mutasi) dan peran.
+-- SCD2 versions of employees. Tracked: assigned branch (transfers) and role.
 
 with states as (
     select

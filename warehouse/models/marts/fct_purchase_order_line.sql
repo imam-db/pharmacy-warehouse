@@ -1,7 +1,7 @@
--- Fakta accumulating snapshot pembelian. Grain: satu baris purchase order.
--- Satu baris mengikuti seluruh siklus PO: dipesan → diterima pertama → diterima lengkap → dibayar.
--- Tonggak yang belum terjadi memakai date_key = -1 ("Belum terjadi"). Baris diperbarui
--- setiap build, karena ini memang sifat accumulating snapshot.
+-- Accumulating snapshot fact of purchasing. Grain: one purchase order row.
+-- One row follows the whole PO cycle: ordered → first received → fully received → paid.
+-- A milestone that has not happened uses date_key = -1 ("Belum terjadi", i.e. not yet happened). Rows are
+-- updated on every build, which is the nature of an accumulating snapshot.
 
 with line as (
     select
@@ -76,7 +76,7 @@ select
     j.po_id,
     j.po_no,
     j.po_status,
-    -- tonggak (role-playing dim_date)
+    -- milestones (role-playing dim_date)
     coalesce({{ date_key('j.ordered_at') }}, -1) as ordered_date_key,
     cast(strftime(j.expected_on, '%Y%m%d') as integer) as expected_date_key,
     coalesce({{ date_key('j.first_received_at') }}, -1) as first_received_date_key,
@@ -90,7 +90,7 @@ select
     j.fully_received_at,
     j.paid_at,
     j.cancelled_at,
-    -- ukuran
+    -- measures
     j.qty_ordered,
     j.qty_received,
     j.first_receipt_qty,

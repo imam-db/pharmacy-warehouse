@@ -25,7 +25,7 @@
         ["BDG-01", "Bandung", 27943, 17.6, 20.8, 54.0, 44.0, 34.9],
         ["YOG-01", "Yogyakarta", 23090, 17.8, 20.7, 50.0, 42.0, 35.3]
       ],
-      "title": "Porsi penjualan dengan resep vs tanpa resep per cabang"
+      "title": "Share of sales with vs without a prescription per branch"
     },
     {
       "columns": [
@@ -50,7 +50,7 @@
         [20, 5.7, 5.9],
         [21, 2.9, 2.9]
       ],
-      "title": "Jam sibuk: porsi transaksi per jam (WIB), hari kerja vs akhir pekan, semua toko"
+      "title": "Peak hours: share of sales per hour (WIB), weekdays vs weekends, all stores"
     },
     {
       "columns": [
@@ -69,7 +69,7 @@
         ["JKT-03", 18, 5.4, 57.5],
         ["BDG-02", 10, 4.8, 51.4]
       ],
-      "title": "Jam tersibuk per cabang dan rata-rata transaksi per jam itu"
+      "title": "Busiest hour per branch and the average number of sales in that hour"
     }
   ]
 }

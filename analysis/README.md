@@ -1,95 +1,95 @@
-# Analisis
+# Analysis
 
-Sepuluh pertanyaan bisnis Apotek Sehat Bersama, dijawab dari star schema (`marts`) hasil simulasi setahun (seed 42, 2025). Setiap analisis punya file SQL, hasil lengkap di [`results/`](results/), dan temuan di bawah.
+Ten business questions for Apotek Sehat Bersama (a fictional pharmacy chain), answered from the star schema (`marts`) built from a one-year simulation (seed 42, 2025). Each analysis has a SQL file, full results in [`results/`](results/), and findings below.
 
 ```bash
-uv run python analysis/run.py                       # analisis 1–9 (DuckDB), tulis results/*.md
-PHARMACY_OLTP_DSN=postgresql://... uv run python analysis/10_oltp_vs_star/compare.py   # analisis 10
+uv run python analysis/run.py                       # analyses 1–9 (DuckDB), writes results/*.md
+PHARMACY_OLTP_DSN=postgresql://... uv run python analysis/10_oltp_vs_star/compare.py   # analysis 10
 ```
 
-Analisis 10 butuh OLTP Postgres yang diisi simulasi dengan seed yang sama dengan warehouse.
+Analysis 10 needs a Postgres OLTP filled by a simulation with the same seed as the warehouse.
 
-Selain markdown di `results/`, kedua skrip menulis nilai mentahnya ke `../export/results/NN.json` untuk situs warehouse.vvizh.com (format: `jsonout.py`).
+Besides the markdown in `results/`, both scripts write the raw values to `../export/results/NN.json` for the warehouse.vvizh.com site (format: `jsonout.py`).
 
-Hasil bersifat deterministik: setiap `order by` dan `ntile()` punya pemecah seri (mis. `member_id`), sehingga dua run atas data yang sama menghasilkan file yang identik.
+Results are deterministic: every `order by` and `ntile()` has a tie-breaker (e.g. `member_id`), so two runs on the same data produce identical files.
 
-**Catatan tentang data sintetis.** Simulator sengaja memasukkan beberapa pola: satu supplier (PBF-04) lebih sering terlambat dan mengirim batch berumur pendek, sediaan cair lebih cepat kedaluwarsa, kasir kadang offline, dan ada kenaikan harga serta reklasifikasi produk. Bila warehouse menemukan kembali pola itu, berarti pemodelannya benar. Untuk hal yang *tidak* dimodelkan simulator (elastisitas harga, musim pada pengiriman, perbedaan pola antar cabang), temuan di bawah menyebutkannya, alih-alih mengarang penjelasan.
+**A note on synthetic data.** The simulator deliberately puts in a few patterns: one supplier (PBF-04) is late more often and sends short-dated batches, liquid forms expire faster, tills sometimes go offline, and there are price rises and product reclassifications. If the warehouse finds those patterns again, the modelling is right. For things the simulator does *not* model (price elasticity, seasonality in deliveries, differences in pattern between branches), the findings below say so instead of inventing an explanation.
 
-| # | Pertanyaan | Fakta yang dipakai | Hasil |
+| # | Question | Fact used | Result |
 | --- | --- | --- | --- |
-| 1 | [Stok mendekati kedaluwarsa per cabang](01_stok_mendekati_kedaluwarsa.sql) | periodic snapshot | [hasil](results/01_stok_mendekati_kedaluwarsa.md) |
-| 2 | [Kerugian kedaluwarsa per supplier](02_kerugian_kedaluwarsa.sql) | pergerakan stok, `dim_batch` | [hasil](results/02_kerugian_kedaluwarsa.md) |
-| 3 | [Kinerja supplier](03_kinerja_supplier.sql) | accumulating snapshot | [hasil](results/03_kinerja_supplier.md) |
-| 4 | [Margin sebelum/sesudah kenaikan harga](04_margin_kenaikan_harga.sql) | penjualan + SCD2 produk | [hasil](results/04_margin_kenaikan_harga.md) |
-| 5 | [Retensi kohort member](05_retensi_kohort_member.sql) | penjualan + SCD2 member | [hasil](results/05_retensi_kohort_member.md) |
-| 6 | [Segmentasi RFM](06_segmentasi_rfm.sql) | penjualan + SCD2 member | [hasil](results/06_segmentasi_rfm.md) |
-| 7 | [Rekomendasi transfer stok](07_rekomendasi_transfer.sql) | snapshot + penjualan | [hasil](results/07_rekomendasi_transfer.md) |
-| 8 | [Resep vs non-resep, jam sibuk](08_resep_dan_jam_sibuk.sql) | penjualan + junk dimension | [hasil](results/08_resep_dan_jam_sibuk.md) |
-| 9 | [Dampak kasir offline](09_dampak_kasir_offline.sql) | penjualan + riwayat versi staging | [hasil](results/09_dampak_kasir_offline.md) |
-| 10 | [OLTP vs star schema](10_oltp_vs_star/) | OLTP Postgres vs `fct_sales_line` | [hasil](results/10_oltp_vs_star.md) |
+| 1 | [Stock near expiry per branch](01_stok_mendekati_kedaluwarsa.sql) | periodic snapshot | [result](results/01_stok_mendekati_kedaluwarsa.md) |
+| 2 | [Expiry losses per supplier](02_kerugian_kedaluwarsa.sql) | stock movement, `dim_batch` | [result](results/02_kerugian_kedaluwarsa.md) |
+| 3 | [Supplier performance](03_kinerja_supplier.sql) | accumulating snapshot | [result](results/03_kinerja_supplier.md) |
+| 4 | [Margin before/after a price rise](04_margin_kenaikan_harga.sql) | sales + product SCD2 | [result](results/04_margin_kenaikan_harga.md) |
+| 5 | [Member cohort retention](05_retensi_kohort_member.sql) | sales + member SCD2 | [result](results/05_retensi_kohort_member.md) |
+| 6 | [RFM segmentation](06_segmentasi_rfm.sql) | sales + member SCD2 | [result](results/06_segmentasi_rfm.md) |
+| 7 | [Stock transfer recommendations](07_rekomendasi_transfer.sql) | snapshot + sales | [result](results/07_rekomendasi_transfer.md) |
+| 8 | [Prescription vs. non-prescription, busy hours](08_resep_dan_jam_sibuk.sql) | sales + junk dimension | [result](results/08_resep_dan_jam_sibuk.md) |
+| 9 | [Impact of offline tills](09_dampak_kasir_offline.sql) | sales + staging version history | [result](results/09_dampak_kasir_offline.md) |
+| 10 | [OLTP vs. star schema](10_oltp_vs_star/) | OLTP Postgres vs. `fct_sales_line` | [result](results/10_oltp_vs_star.md) |
 
-## 1. Stok mendekati kedaluwarsa
+## 1. Stock near expiry
 
-Dari stok jaringan senilai Rp 613,5 juta (harga pokok) per 31 Desember, hanya Rp 3,3 juta (0,5%) yang kedaluwarsa dalam 90 hari. Hampir separuhnya (44%) ada di gudang pusat. Porsi terbesar ada di YOG-01 (2,7% dari stok cabang). Risikonya terkonsentrasi di produk lambat laku, misalnya Glimepirid 1 mg (144 tablet di dua cabang, 89 hari lagi). FEFO dan aturan "tidak mengirim batch < 30 hari" membuat risiko kedaluwarsa rendah. Dua analisis berikut mencari dari mana kerugian yang tersisa berasal.
+Of the chain's stock worth Rp 613.5 million (at cost) on 31 December, only Rp 3.3 million (0.5%) expires within 90 days. Almost half of that (44%) is in the central warehouse. The highest share is at YOG-01 (2.7% of branch stock). The risk is concentrated in slow sellers, for example Glimepirid 1 mg (144 tablets across two branches, 89 days from expiry). FEFO and the rule "do not ship batches with < 30 days left" keep the expiry risk low. The next two analyses look for where the remaining losses come from.
 
-## 2. Kerugian kedaluwarsa per supplier
+## 2. Expiry losses per supplier
 
-Batch yang sudah berumur pendek saat diterima (sisa < 210 hari) **25,8%** berakhir kedaluwarsa, dibanding **0,8%** untuk batch normal, atau 32 kali lebih mungkin. PBF-04 mengirim batch umur pendek paling banyak (15,7% dari batchnya) dan punya rasio kerugian terhadap pembelian tertinggi (0,27%, tiga kali PBF-05). Total kerugian kedaluwarsa setahun Rp 8,5 juta.
+A batch that arrives already short-dated (< 210 days left) ends up expired **25.8%** of the time, against **0.8%** for a normal batch, so it is 32 times as likely. PBF-04 sends the most short-dated batches (15.7% of its batches) and has the highest loss ratio against purchases (0.27%, three times PBF-05). Total expiry loss for the year is Rp 8.5 million.
 
-Rekomendasi: tolak atau minta hak retur untuk batch dengan sisa umur < 210 hari, terutama dari PBF-04.
+Recommendation: refuse, or ask for a right of return on, batches with < 210 days of remaining life, especially from PBF-04.
 
-## 3. Kinerja supplier
+## 3. Supplier performance
 
-PBF-04 paling lambat (rata-rata 4,5 hari vs janji 4) dan paling sering terlambat (24,7% baris PO). PBF-03 jarang terlambat, tapi paling sering kurang kirim (10,7%), dengan sisa barang menunggu ±4 hari. Pembayaran selalu 30 hari setelah barang lengkap; itu aturan simulator.
+PBF-04 is the slowest (4.5 days on average against a promised 4) and is late most often (24.7% of PO lines). PBF-03 is rarely late but short-ships most often (10.7%), with the remaining goods waiting about 4 days. Payment is always 30 days after complete receipt; that is a simulator rule.
 
-Keterlambatan per bulan bervariasi antara 3% dan 19% tanpa pola musim hujan: Januari–Maret justru termasuk yang terendah. Simulator memang tidak memodelkan musim pada pengiriman. Dengan ±25 PO per bulan (rata-rata 4 baris per PO, terlambat bersama), variasi sebesar itu masih dalam batas kebetulan.
+Monthly lateness varies between 3% and 19% with no rainy-season pattern: January–March are among the lowest. The simulator does not model seasonality in deliveries. With about 25 POs a month (an average of 4 lines per PO, late together), a swing that size is within chance.
 
-Pelajaran dari analisis ini: versi pertama query menunjukkan 66% PO Desember terlambat. Penyebabnya 6 PO stok awal tanggal 24 Desember 2024 yang tercampur ke Desember 2025 karena pengelompokan memakai bulan tanpa tahun. Query sekarang dibatasi ke periode simulasi 2025.
+A lesson from this analysis: the first version of the query showed 66% of December POs as late. The cause was 6 opening-stock POs dated 24 December 2024 that got mixed into December 2025 because the grouping used the month without the year. The query is now limited to the 2025 simulation period.
 
-## 4. Margin sebelum dan sesudah kenaikan harga
+## 4. Margin before and after a price rise
 
-Untuk 66 produk yang naik harga, margin kotor naik 1–7 poin di setiap kategori, misalnya Analgesik 28,4% → 34,7% dan Kulit 29,9% → 37,0%. Volume per hari berubah −10% sampai +9% tanpa arah yang konsisten. Simulator tidak memodelkan elastisitas harga, jadi perubahan volume ini adalah noise. Dengan data nyata, query yang sama langsung menjawab apakah kenaikan harga menurunkan penjualan.
+For the 66 products that went up in price, gross margin rose by 1–7 points in every category, for example Analgesik 28.4% → 34.7% and Kulit 29.9% → 37.0%. Daily volume changed by −10% to +9% with no consistent direction. The simulator does not model price elasticity, so this volume change is noise. With real data, the same query answers directly whether a price rise reduces sales.
 
-Pembelahan "sebelum/sesudah" ini hanya mungkin karena setiap baris penjualan terhubung ke versi produk yang berlaku saat itu. Bila `dim_product` dibuat SCD1 (harga terbaru saja), pendapatan setahun akan tercatat Rp 8,18 M, bukan Rp 7,92 M, atau **3,3% terlalu tinggi**.
+This before/after split is only possible because every sales line is linked to the product version in force at the time. If `dim_product` were SCD1 (latest price only), the year's revenue would be recorded as Rp 8.18 billion instead of Rp 7.92 billion, **3.3% too high**.
 
-## 5. Retensi kohort member
+## 5. Member cohort retention
 
-Retensi bulan ke-1 (71–78%) lebih tinggi dari bulan ke-0 (51–66%) karena bulan ke-0 hanya sebagian bulan: member mendaftar di tengah bulan. Setelah itu retensi turun stabil sampai 32–38% di bulan ke-6. Polanya mirip antar kohort, sedikit lebih rendah untuk kohort yang lebih baru. Tidak ada kohort yang menonjol, sehingga program member baru tidak perlu dibedakan per bulan daftar.
+Month 1 retention (71–78%) is higher than month 0 (51–66%) because month 0 is only a partial month: members sign up part-way through it. After that retention falls steadily to 32–38% in month 6. The pattern is similar across cohorts, slightly lower for newer ones. No cohort stands out, so a new member programme need not differ by sign-up month.
 
-## 6. Segmentasi RFM
+## 6. RFM segmentation
 
-17% member (**Champions**) menghasilkan 42% pendapatan member. Segmen paling penting untuk ditindaklanjuti adalah **Berisiko hilang**: 21% member yang dulu sering belanja (rata-rata 18 transaksi) dan menyumbang 27% pendapatan, tapi belanja terakhirnya rata-rata 198 hari lalu. Mereka target program win-back.
+17% of members (**Champions**) bring 42% of member revenue. The most important segment to act on is **Berisiko hilang** (at risk): 21% of members who used to shop often (18 transactions on average) and contribute 27% of revenue, but whose last purchase was 198 days ago on average. They are the target for a win-back programme.
 
-Tier member tidak mencerminkan keaktifan saat ini: sepertiga member silver dan gold sudah tidak aktif (skor recency ≤ 2), dan skor belanja gold sedikit di bawah silver. Tier dihitung dari akumulasi belanja dan tidak pernah turun, jadi untuk kampanye lebih baik memakai RFM.
+Member tier does not reflect current activity: a third of silver and gold members are already inactive (recency score ≤ 2), and gold members' spend score is slightly below silver. Tier is computed from accumulated spend and never goes down, so campaigns should use RFM instead.
 
-## 7. Rekomendasi transfer stok
+## 7. Stock transfer recommendations
 
-Setelah gudang dihitung dengan total laju jual semua toko yang dipasoknya, hanya tersisa pemindahan kecil antar toko. Lima belas rekomendasi teratas menyelamatkan ±Rp 0,9 juta, misalnya 10 tube Natrium Diklofenak gel dari YOG-01 ke SBY-01 (46 hari lagi). Versi pertama query menganggap laju jual gudang nol, sehingga menyarankan "transfer" Vitamin D3 dari gudang yang sebenarnya akan habis sendiri lewat FEFO. Kesimpulannya, transfer reaktif memberi hasil kecil. Pengungkit yang lebih besar adalah mencegah batch umur pendek masuk (analisis 2).
+Once the warehouse is counted with the combined sales rate of all the stores it supplies, only small moves between stores remain. The top fifteen recommendations save about Rp 0.9 million, for example 10 tubes of Natrium Diklofenak gel from YOG-01 to SBY-01 (46 days from expiry). The first version of the query treated the warehouse's sales rate as zero, so it suggested "transferring" Vitamin D3 out of a warehouse that would run it down through FEFO anyway. The conclusion is that reactive transfers give little. The bigger lever is keeping short-dated batches out in the first place (analysis 2).
 
-## 8. Resep vs non-resep, jam sibuk
+## 8. Prescription vs. non-prescription, busy hours
 
-Sekitar 18% transaksi di setiap cabang membawa resep (sesuai parameter simulator, sama untuk semua cabang). Transaksi resep menyumbang 21–24% nilai penjualan karena keranjangnya lebih besar: Rp 44–61 ribu vs Rp 31–46 ribu. Pola jam punya dua puncak, 09.00–11.00 dan 17.00–19.00, dengan bentuk yang sama di hari kerja dan akhir pekan. Simulator memakai satu kurva jam untuk semua cabang dan hari; hanya volume Sabtu (+15%) dan Minggu (−10%) yang berbeda. Perbedaan "jam tersibuk" antar cabang (pukul 10 vs 18) adalah kebetulan, karena kedua jam itu berbobot sama.
+About 18% of transactions in every branch carry a prescription (the simulator's setting, the same for all branches). Prescription transactions bring 21–24% of sales value because their basket is larger: Rp 44–61 thousand against Rp 31–46 thousand. The hourly pattern has two peaks, 09:00–11:00 and 17:00–19:00, with the same shape on weekdays and weekends. The simulator uses one hourly curve for all branches and days; only Saturday (+15%) and Sunday (−10%) volume differ. The difference in "busiest hour" between branches (10:00 vs. 18:00) is chance, because those two hours carry the same weight.
 
-## 9. Dampak kasir offline
+## 9. Impact of offline tills
 
-0,7–3,9% transaksi per cabang masuk lebih dari 1 jam setelah terjadi (median 7–18 jam, maksimum 47 jam). Dampaknya ke laporan harian lebih besar dari angka itu:
-- Penjualan bersih di laporan pagi (dibuat sesudah extract 00:30) direvisi rata-rata **2,0%**.
-- Revisi lebih dari 1% terjadi di 101 dari 364 hari.
-- Revisi terbesar **+25,9%**, pada 22 Maret saat 91 transaksi dari kasir offline masuk belakangan.
-- Revisi turun lebih sering (283 hari) karena transaksi yang di-void keesokan harinya masih terhitung di laporan pagi. Revisi naik lebih jarang tapi lebih besar.
+0.7–3.9% of transactions per branch arrive more than 1 hour after they happen (median 7–18 hours, maximum 47 hours). The effect on the daily report is larger than that figure suggests:
+- Net sales in the morning report (built after the 00:30 extract) are revised by **2.0%** on average.
+- The revision exceeds 1% on 101 of 364 days.
+- The largest revision is **+25.9%**, on 22 March, when 91 transactions from offline tills arrived late.
+- Downward revisions are more common (283 days) because transactions voided the next day still count in the morning report. Upward revisions are rarer but larger.
 
-Rekomendasi: tandai laporan pagi sebagai sementara, dan tampilkan cabang yang kasirnya belum sinkron. Analisis ini hanya bisa dihitung karena lapisan raw menyimpan setiap versi transaksi beserta waktu extract-nya (ADR 0004).
+Recommendation: mark the morning report as provisional, and show which branches have tills that have not synced yet. This analysis can only be computed because the raw layer keeps every version of a transaction together with its extract time (ADR 0004).
 
-## 10. OLTP vs star schema
+## 10. OLTP vs. star schema
 
-Pertanyaannya: penjualan bersih per bulan × kategori × kota × member/non-member.
+The question: net sales per month × category × city × member/non-member.
 
 | | OLTP (Postgres) | Star schema (DuckDB) |
 | --- | --- | --- |
-| Join | 6 (7 tabel) | 4 (1 fakta + 4 dimensi) |
-| Waktu (median 5×, laptop; berubah tiap run) | ±1,2 detik | ±0,05 detik |
-| Total penjualan bersih | Rp 7.919.080.365 | Rp 7.919.080.365 |
+| Joins | 6 (7 tables) | 4 (1 fact + 4 dimensions) |
+| Time (median of 5, laptop; changes every run) | about 1 s | about 0.03 s |
+| Total net sales | Rp 7,919,080,365 | Rp 7,919,080,365 |
 
-Totalnya identik. Pembagiannya berbeda: OLTP hanya tahu kategori produk *saat ini*, sehingga **Rp 476,9 juta** penjualan dari 6 produk yang direklasifikasi ke Imunomodulator tercatat sebagai Imunomodulator sepanjang tahun, padahal sebelum reklasifikasi terjual sebagai Vitamin & Suplemen. Star schema menjawabnya dengan benar karena `dim_product` menyimpan versi.
+The totals are identical. The breakdown differs: the OLTP only knows a product's *current* category, so **Rp 476.9 million** of sales from 6 products reclassified as Imunomodulator is recorded as Imunomodulator all year, although before the reclassification they sold as Vitamin & Suplemen. The star schema gets it right because `dim_product` keeps versions.
 
-Selisih waktu eksekusi sebagian besar berasal dari mesinnya (DuckDB kolumnar vs Postgres baris), bukan hanya dari modelnya. Rencana Postgres menunjukkan enam hash join atas 335 ribu baris yang tumpah ke disk dengan `work_mem` bawaan. Perbandingan yang adil di sini adalah bentuk query dan kebenaran hasilnya. Rencana eksekusi lengkap ada di `results/10_plan_*.txt`.
+Most of the difference in execution time comes from the engines (columnar DuckDB vs. row-based Postgres), not only from the model. The Postgres plan shows six hash joins over 335 thousand rows that spill to disk with the default `work_mem`. The fair comparison here is the shape of the query and the correctness of the result. The full execution plans are in `results/10_plan_*.txt`.

@@ -1,6 +1,6 @@
--- Lead time, keterlambatan dari janji, dan kurang kirim per supplier
--- Dari accumulating snapshot fct_purchase_order_line; hanya baris PO yang sudah diterima dan dipesan dalam
--- periode simulasi 2025 (PO stok awal 24 Desember 2024 adalah data setup, bukan perilaku supplier).
+-- Lead time, lateness against the promise, and short shipments per supplier
+-- From the accumulating snapshot fct_purchase_order_line; only PO lines that have been received and were ordered in
+-- the 2025 simulation period (the opening-stock POs of 24 December 2024 are setup data, not supplier behaviour).
 select
     s.supplier_code as supplier,
     s.typical_lead_days as lead_janji_hari,
@@ -22,7 +22,7 @@ where f.first_received_at is not null and d.year = 2025
 group by all
 order by terlambat_pct desc, supplier asc;
 
--- Lead time dan keterlambatan per bulan pemesanan (musim hujan November–Maret)
+-- Lead time and lateness per order month (rainy season November–March)
 select
     d.month as bulan,
     d.month_name as nama_bulan,

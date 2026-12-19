@@ -1,28 +1,28 @@
-# 0001. Stack: Postgres sebagai OLTP, DuckDB sebagai warehouse, dbt untuk transformasi
+# 0001. Stack: Postgres as OLTP, DuckDB as the warehouse, dbt for transformation
 
-- Status: Diterima
-- Tanggal: 2026-12-17
+- Status: Accepted
+- Date: 2026-12-17
 
-## Konteks
+## Context
 
-Proyek ini adalah showcase. Reviewer (perekrut, engineer lain) harus bisa menjalankannya sendiri tanpa akun cloud dan tanpa biaya, idealnya dengan Docker dan satu perintah. Di saat yang sama stack-nya harus mencerminkan praktik industri.
+This project is a showcase. Reviewers (recruiters, other engineers) must be able to run it themselves with no cloud account and no cost, ideally with Docker and one command. At the same time the stack should reflect industry practice.
 
-## Keputusan
+## Decision
 
-- **OLTP**: Postgres 16 di Docker, karena paling umum dipakai sebagai database aplikasi.
-- **Warehouse**: DuckDB (satu file), engine kolumnar yang cepat untuk analitik dan tidak perlu server.
-- **Transformasi**: dbt-core dengan adapter dbt-duckdb, untuk lapisan model, tes, dokumentasi, dan lineage.
-- **Simulator dan extract**: Python 3.12 dengan uv.
-- **Kualitas**: pytest, tes dbt, SQLFluff; dijalankan di GitHub Actions.
+- **OLTP**: Postgres 16 in Docker, because it is the most common application database.
+- **Warehouse**: DuckDB (a single file), a columnar engine that is fast for analytics and needs no server.
+- **Transformation**: dbt-core with the dbt-duckdb adapter, for the model layers, tests, documentation and lineage.
+- **Simulator and extract**: Python 3.12 with uv.
+- **Quality**: pytest, dbt tests, SQLFluff, run in GitHub Actions.
 
-## Pilihan lain yang ditimbang
+## Options considered
 
-- **Snowflake / BigQuery**: paling "industri", tapi butuh akun dan bisa berbayar; reviewer tidak bisa menjalankan ulang.
-- **Postgres juga sebagai warehouse**: lebih sederhana (satu engine), tapi tidak menunjukkan perbedaan OLTP baris vs. OLAP kolumnar, yang justru jadi poin cerita proyek.
-- **ClickHouse**: kuat, tapi perlu server tambahan dan dialeknya lebih jauh dari SQL standar.
+- **Snowflake / BigQuery**: the most "industry standard", but they need an account and can cost money; reviewers could not re-run the project.
+- **Postgres as the warehouse too**: simpler (one engine), but it would not show the difference between row-based OLTP and columnar OLAP, which is a point of the project's story.
+- **ClickHouse**: powerful, but needs an extra server and its dialect is further from standard SQL.
 
-## Akibat
+## Consequences
 
-- Seluruh pipeline jalan lokal dan di CI tanpa rahasia (secret).
-- Model dbt ditulis dengan SQL yang sebisa mungkin portabel, sehingga pindah ke warehouse cloud nanti cukup ganti adapter dan sedikit penyesuaian dialek.
-- DuckDB hanya satu penulis dalam satu waktu; cukup untuk proyek ini, tidak untuk tim besar.
+- The whole pipeline runs locally and in CI without secrets.
+- dbt models are written in SQL that is as portable as possible, so moving to a cloud warehouse later takes a different adapter and a few dialect adjustments.
+- DuckDB allows only one writer at a time; that is enough for this project, not for a large team.

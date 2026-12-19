@@ -14,5 +14,5 @@ warehouse/dbt_packages/
 warehouse/logs/
 warehouse/.user.yml
 
-# Output pipeline lokal
+# Local pipeline output
 data/

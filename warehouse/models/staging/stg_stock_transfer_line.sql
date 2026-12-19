@@ -1,5 +1,5 @@
--- Baris transfer stok per batch.
--- Satu baris per versi (kunci, updated_at); is_latest = state terbaru.
+-- Stock transfer lines per batch.
+-- One row per version (key, updated_at); is_latest = latest state.
 with versions as (
     {{ raw_versions('stock_transfer_line', 'transfer_line_id') }}
 )

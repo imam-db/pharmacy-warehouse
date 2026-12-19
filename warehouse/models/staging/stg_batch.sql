@@ -1,5 +1,5 @@
--- Lot dari supplier: nomor batch, kedaluwarsa, biaya per unit.
--- Satu baris per versi (kunci, updated_at); is_latest = state terbaru.
+-- Lot from a supplier: batch number, expiry, cost per unit.
+-- One row per version (key, updated_at); is_latest = latest state.
 with versions as (
     {{ raw_versions('batch', 'batch_id') }}
 )

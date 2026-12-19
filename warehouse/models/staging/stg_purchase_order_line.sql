@@ -1,5 +1,5 @@
--- Baris purchase order.
--- Satu baris per versi (kunci, updated_at); is_latest = state terbaru.
+-- Purchase order lines.
+-- One row per version (key, updated_at); is_latest = latest state.
 with versions as (
     {{ raw_versions('purchase_order_line', 'po_line_id') }}
 )

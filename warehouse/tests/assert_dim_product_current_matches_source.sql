@@ -1,6 +1,6 @@
--- Versi produk yang berlaku sekarang harus sama dengan state terbaru di sumber:
--- harga aktif di product_price dan kategori terbaru di product.
--- Baris yang dikembalikan = pelanggaran.
+-- The product version in effect now must equal the latest state in the source:
+-- the active price in product_price and the latest category in product.
+-- Returned rows = violations.
 
 with active_price as (
     select

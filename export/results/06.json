@@ -23,7 +23,7 @@
         ["5 Tidur", 1008, 19.2, 4.0, 221.0, 2.7, 108.0, 3.7],
         ["6 Perlu perhatian", 417, 8.0, 1.7, 54.0, 2.6, 112.0, 0.0]
       ],
-      "title": "Segmentasi RFM member per 31 Desember 2025, dibandingkan dengan tier member"
+      "title": "RFM segmentation of members as of 31 December 2025, compared with member tier"
     },
     {
       "columns": [
@@ -39,7 +39,7 @@
         ["gold", 156, 3.28, 4.62, 4.62, 34.6],
         ["basic", 4234, 2.94, 2.59, 2.58, 41.5]
       ],
-      "title": "Tier member vs skor RFM: apakah tier (berbasis akumulasi belanja) mencerminkan nilai member saat ini?"
+      "title": "Member tier vs RFM score: does the tier (based on accumulated spend) reflect the member's current value?"
     }
   ]
 }

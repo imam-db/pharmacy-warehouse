@@ -1,5 +1,5 @@
-# CI: lint SQL, tes Python, pipeline end-to-end (OLTP → simulasi → extract → dbt build → analisis),
-# lalu dbt docs sebagai situs statis. Docs di-deploy ke GitHub Pages dari main (push atau run manual), tidak dari PR.
+# CI: lint SQL, Python tests, end-to-end pipeline (OLTP → simulation → extract → dbt build → analysis),
+# then dbt docs as a static site. Docs are deployed to GitHub Pages from main (push or manual run), not from PRs.
 name: CI
 
 on:
@@ -47,39 +47,39 @@ jobs:
           python-version: "3.12"
           enable-cache: true
 
-      - name: Pasang dependensi
+      - name: Install dependencies
         run: uv sync --locked
 
       - name: Lint SQL (SQLFluff)
         run: uv run sqlfluff lint warehouse/models warehouse/tests warehouse/macros analysis
 
-      - name: Skema OLTP dan smoke test
+      - name: OLTP schema and smoke test
         run: |
           psql "$PHARMACY_OLTP_DSN" -v ON_ERROR_STOP=1 -q -f oltp/schema.sql
           psql "$PHARMACY_OLTP_DSN" -v ON_ERROR_STOP=1 -f oltp/smoke_test.sql
           psql "$PHARMACY_OLTP_DSN" -c "create database pharmacy_test"
 
-      - name: Tes Python (simulator, FEFO, extract)
+      - name: Python tests (simulator, FEFO, extract)
         run: uv run pytest -q
 
-      - name: Simulasi ${{ env.SIM_DAYS }} hari dengan extract harian
+      - name: Simulate ${{ env.SIM_DAYS }} days with daily extract
         run: uv run python -m simulator --days "$SIM_DAYS" --reset --extract-to "$PHARMACY_DUCKDB_PATH"
 
-      - name: dbt build (model + tes)
+      - name: dbt build (models + tests)
         run: uv run dbt build --project-dir warehouse --profiles-dir warehouse
 
-      - name: Uji incremental terhadap full refresh
+      - name: Check incremental against full refresh
         run: uv run python scripts/check_incremental.py
 
-      - name: Analisis
+      - name: Analysis
         run: |
           uv run python analysis/run.py
           uv run python analysis/10_oltp_vs_star/compare.py
 
-      - name: Ekspor untuk warehouse.vvizh.com
+      - name: Export for warehouse.vvizh.com
         run: uv run python scripts/export_site.py
 
-      - name: dbt docs (situs statis satu file)
+      - name: dbt docs (single-file static site)
         run: |
           uv run dbt docs generate --static --project-dir warehouse --profiles-dir warehouse
           mkdir -p site

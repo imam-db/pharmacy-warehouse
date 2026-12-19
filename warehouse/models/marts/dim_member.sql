@@ -1,5 +1,5 @@
--- Dimensi member, SCD Type 2 (kota, tier, status hapus). Atribut identitas memakai
--- nilai terbaru (SCD Type 1). Baris khusus member_id = -1 untuk pembeli non-member.
+-- Member dimension, SCD Type 2 (city, tier, deleted status). Identity attributes use the
+-- latest value (SCD Type 1). Special row member_id = -1 for non-member customers.
 
 with latest as (
     select

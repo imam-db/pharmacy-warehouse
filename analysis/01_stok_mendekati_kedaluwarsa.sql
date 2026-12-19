@@ -1,5 +1,5 @@
--- Nilai stok (harga pokok) yang kedaluwarsa dalam 30, 60, dan 90 hari, per cabang
--- Posisi: snapshot hari terakhir di fct_stock_daily. Porsi = nilai berisiko 90 hari / total nilai stok cabang.
+-- Stock value (at cost) expiring within 30, 60, and 90 days, per branch
+-- Position: last-day snapshot in fct_stock_daily. Share = value at risk within 90 days / total branch stock value.
 with last_day as (
     select *
     from marts.fct_stock_daily
@@ -20,7 +20,7 @@ inner join marts.dim_branch as b using (branch_key)
 group by all
 order by porsi_90_hari_pct desc, cabang asc;
 
--- Sepuluh produk dengan nilai stok terbesar yang kedaluwarsa dalam 90 hari (semua cabang)
+-- Ten products with the largest stock value expiring within 90 days (all branches)
 select
     p.sku,
     p.product_name as produk,

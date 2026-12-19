@@ -24,7 +24,7 @@
         ["2025-05", 455, 53.4, 71.4, 61.8, 57.1, 48.4, 43.3, 35.4],
         ["2025-06", 380, 50.8, 71.3, 60.3, 50.3, 39.5, 38.7, 32.4]
       ],
-      "title": "Retensi member per kohort bulan daftar: persen member yang belanja di bulan ke-k setelah daftar"
+      "title": "Member retention per sign-up month cohort: percentage of members who shop in month k after signing up"
     }
   ]
 }

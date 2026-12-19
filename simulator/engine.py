@@ -1,14 +1,14 @@
-"""Mesin simulasi: berperan sebagai aplikasi apotek yang menulis ke OLTP hari demi hari.
+"""Simulation engine: plays the part of the pharmacy application writing to the OLTP day by day.
 
-Prinsip (ADR 0003):
-* Semua waktu berasal dari jam simulasi, bukan jam dinding.
-* Satu `random.Random(seed)` untuk semua keputusan, dan semua iterasi berurutan
-  deterministik, jadi seed yang sama menghasilkan database yang identik.
-* Id baris diisi simulator secara eksplisit supaya state di memori dan di database
-  bisa dirujuk tanpa membaca balik.
-* Penjualan dari kasir yang offline ditahan di memori dan baru ditulis ke OLTP
-  saat kasir tersambung lagi (synced_at). Stok fisik (stock_batch) sudah berkurang
-  saat transaksi terjadi.
+Principles (ADR 0003):
+* All times come from the simulation clock, not the wall clock.
+* A single `random.Random(seed)` drives every decision, and every iteration order is
+  deterministic, so the same seed produces an identical database.
+* Row ids are set explicitly by the simulator so that in-memory state and database
+  rows can be referenced without reading back.
+* Sales from an offline cashier are held in memory and only written to the OLTP
+  when the cashier reconnects (synced_at). Physical stock (stock_batch) is already
+  reduced when the sale happens.
 """
 
 from __future__ import annotations
@@ -35,13 +35,13 @@ SETUP_DATE = date(2018, 1, 1)
 SALE_HOURS = list(range(7, 22))
 SALE_HOUR_WEIGHTS = [2, 5, 9, 10, 9, 7, 6, 6, 6, 7, 9, 10, 9, 6, 3]
 
-# (nilai, bobot)
-NONRX_ITEMS = ([1, 2, 3], [55, 30, 15])  # jumlah produk non-resep di transaksi biasa
-RX_ITEMS = ([1, 2], [70, 30])  # jumlah produk resep di transaksi resep
-RX_OTC_ITEMS = ([0, 1, 2], [50, 35, 15])  # produk non-resep tambahan di transaksi resep
+# (value, weight)
+NONRX_ITEMS = ([1, 2, 3], [55, 30, 15])  # number of non-prescription products in a regular sale
+RX_ITEMS = ([1, 2], [70, 30])  # number of prescription products in a prescription sale
+RX_OTC_ITEMS = ([0, 1, 2], [50, 35, 15])  # extra non-prescription products in a prescription sale
 OTC_QTY = ([1, 2, 3], [70, 22, 8])
 RX_QTY = ([1, 2, 3], [50, 30, 20])
-# Varian pertama sebuah zat aktif paling laku; varian berikutnya makin jarang (ekor panjang).
+# The first variant of an active ingredient sells best; later variants sell less (long tail).
 VARIANT_POPULARITY = (1.0, 0.4, 0.15, 0.06)
 PAYMENT_METHODS = (["cash", "qris", "debit", "ewallet"], [35, 35, 15, 15])
 
@@ -82,7 +82,7 @@ def weighted_mean(values: list[int], weights: list[int]) -> float:
     return sum(v * w for v, w in zip(values, weights)) / sum(weights)
 
 
-# --- State di memori -------------------------------------------------------------
+# --- In-memory state -------------------------------------------------------------
 
 
 @dataclass(eq=False)
@@ -191,7 +191,7 @@ class VoidPlan:
     lines: list[tuple[int, int]]  # (batch_id, qty)
 
 
-# --- Simulasi ------------------------------------------------------------------------
+# --- Simulation ------------------------------------------------------------------------
 
 
 class Simulation:
@@ -240,7 +240,7 @@ class Simulation:
         self.voids_due: dict[date, list[VoidPlan]] = defaultdict(list)
         self.offline: dict[int, tuple[datetime, datetime]] = {}
 
-    # --- utilitas ---------------------------------------------------------------
+    # --- utilities ---------------------------------------------------------------
 
     def nid(self, table: str) -> int:
         self._ids[table] += 1
@@ -260,7 +260,7 @@ class Simulation:
     def pick_staff(self, branch_id: int, role: str) -> Employee:
         return self.rng.choice([e for e in self.staff[branch_id] if e.role == role])
 
-    # --- stok -------------------------------------------------------------------
+    # --- stock -------------------------------------------------------------------
 
     def change_stock(self, branch_id: int, batch_id: int, delta: int, ts: datetime) -> None:
         key = (branch_id, batch_id)
@@ -275,7 +275,7 @@ class Simulation:
             self._index_add(branch_id, batch_id)
         entry.qty += delta
         if entry.qty < 0:
-            raise AssertionError(f"stok negatif di {key}")
+            raise AssertionError(f"negative stock at {key}")
         entry.updated_at = max(entry.updated_at, ts)
         self.dirty_stock[key] = None
 
@@ -293,7 +293,7 @@ class Simulation:
         return sum(q for _b, exp, q in self.batches_at(branch_id, product_id) if exp > after)
 
     def _prune_index(self) -> None:
-        """Buang batch kosong dari indeks pencarian (tetap ada di self.stock)."""
+        """Drop empty batches from the lookup index (they stay in self.stock)."""
         for key, ids in self.stock_index.items():
             keep = []
             for b in ids:
@@ -384,7 +384,7 @@ class Simulation:
                 name = " ".join(x for x in (ing.name, strength, form) if x)
                 rows.append((p, f"PRD-{pid:04d}", name, ing.drug_class, form, strength, unit))
 
-        # Perkiraan permintaan harian per produk untuk cabang ber-size 1.0.
+        # Estimated daily demand per product for a branch of size 1.0.
         otc_items = (1 - cfg.rx_share) * weighted_mean(*NONRX_ITEMS) + cfg.rx_share * weighted_mean(*RX_OTC_ITEMS)
         rx_items = cfg.rx_share * weighted_mean(*RX_ITEMS)
         pop_sum = {False: sum(p.popularity for p in self.products if not p.rx),
@@ -401,7 +401,7 @@ class Simulation:
             p.price_id = self.nid("product_price")
             self.w.insert("product_price", (p.price_id, p.id, p.price, setup, None, setup, setup))
 
-        # Afinitas cabang: produk yang sama bisa laku di satu cabang dan sepi di cabang lain.
+        # Branch affinity: the same product can sell well at one branch and poorly at another.
         for b in self.stores:
             for rx in (False, True):
                 group = [p for p in self.products if p.rx == rx]
@@ -483,7 +483,7 @@ class Simulation:
             transfer = self._ship(b, day0, at(day0, 9), lines, arrive_on=None)
             self._receive_transfer(transfer, at(day0, 15))
 
-    # --- proses harian -----------------------------------------------------------------
+    # --- daily process -----------------------------------------------------------------
 
     def run(self, on_day_end: Callable[[date], None] | None = None) -> dict[str, int]:
         day0 = self.bootstrap()
@@ -497,8 +497,8 @@ class Simulation:
             if on_day_end:
                 on_day_end(d)
             if (i + 1) % 30 == 0 or i + 1 == self.cfg.days:
-                self.log(f"hari {i + 1}/{self.cfg.days} ({d}): {self.stats['sales']} transaksi, "
-                         f"{self.stats['sale_lines']} baris")
+                self.log(f"day {i + 1}/{self.cfg.days} ({d}): {self.stats['sales']} sales, "
+                         f"{self.stats['sale_lines']} lines")
         sync_identity_sequences(self.conn)
         return dict(self.stats)
 
@@ -642,7 +642,7 @@ class Simulation:
                 return m
         return None
 
-    # --- penjualan -------------------------------------------------------------------------
+    # --- sales -------------------------------------------------------------------------
 
     def _product_pools(self, b: Branch, month: int) -> dict[bool, tuple[list[Product], list[float]]]:
         rainy = month in catalog.RAINY_MONTHS
@@ -780,7 +780,7 @@ class Simulation:
                 plan.member.spend -= plan.total
             self.stats["voids"] += 1
 
-    # --- stok: penyesuaian, transfer, pembelian ----------------------------------------------
+    # --- stock: adjustments, transfers, purchasing ----------------------------------------------
 
     def _damage_and_loss(self, d: date) -> None:
         cfg, rng = self.cfg, self.rng

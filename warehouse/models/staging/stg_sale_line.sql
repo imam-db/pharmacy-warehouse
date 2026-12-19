@@ -1,5 +1,5 @@
--- Baris transaksi; produk diturunkan dari batch.
--- Satu baris per versi (kunci, updated_at); is_latest = state terbaru.
+-- Sale lines; the product is derived from the batch.
+-- One row per version (key, updated_at); is_latest = latest state.
 with versions as (
     {{ raw_versions('sale_line', 'sale_line_id') }}
 )

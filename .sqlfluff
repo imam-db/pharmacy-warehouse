@@ -2,14 +2,14 @@
 dialect = duckdb
 templater = jinja
 max_line_length = 120
-# Model dbt memakai {{ ref() }}/{{ source() }}; templater jinja dengan builtin dbt cukup untuk lint gaya
-# tanpa koneksi ke warehouse.
+# dbt models use {{ ref() }}/{{ source() }}; the jinja templater with dbt builtins is enough to lint style
+# without a warehouse connection.
 #
-# Aturan yang sengaja dimatikan:
-# - structure.using: `using (kunci)` dipakai untuk join dimensi yang nama kuncinya sama.
-# - structure.join_condition_order: kondisi join ditulis tabel yang di-join lebih dulu.
-# - aliasing.expression: cabang kedua dst. dari `union all` mengambil nama kolom dari cabang pertama.
-# - structure.column_order, ambiguous.column_count: urutan kolom mengikuti makna, bukan jenis.
+# Rules disabled on purpose:
+# - structure.using: `using (key)` is used to join dimensions whose key names match.
+# - structure.join_condition_order: join conditions list the table being joined first.
+# - aliasing.expression: the second and later branches of a `union all` take column names from the first.
+# - structure.column_order, ambiguous.column_count: column order follows meaning, not type.
 exclude_rules = structure.column_order, ambiguous.column_count, structure.using, structure.join_condition_order, aliasing.expression
 
 [sqlfluff:templater:jinja]
@@ -37,7 +37,7 @@ capitalisation_policy = lower
 extended_capitalisation_policy = lower
 
 [sqlfluff:rules:references.keywords]
-# Nama kolom standar dimensi tanggal.
+# Standard column names of the date dimension.
 ignore_words = year,month,quarter,day
 
 [sqlfluff:rules:convention.casting_style]

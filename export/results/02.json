@@ -22,7 +22,7 @@
         ["PBF-05", 267, 8.2, 12, 56, 1.08, 0.09],
         ["PBF-06", 266, 9.4, 5, 25, 0.4, 0.03]
       ],
-      "title": "Kerugian kedaluwarsa per supplier, dibandingkan dengan porsi batch berumur pendek yang dikirimnya"
+      "title": "Expiry loss per supplier, compared with the share of short-dated batches it shipped"
     },
     {
       "columns": [
@@ -35,7 +35,7 @@
         [false, 1474, 12, 0.8],
         [true, 151, 39, 25.8]
       ],
-      "title": "Peluang sebuah batch berakhir kedaluwarsa: batch umur pendek vs normal saat diterima"
+      "title": "Chance that a batch ends up expiring: short-dated vs normal batches at receipt"
     },
     {
       "columns": [
@@ -56,7 +56,7 @@
         ["Antialergi", "sirup", 2, 0.36],
         ["Analgesik & Antipiretik", "gel", 2, 0.27]
       ],
-      "title": "Kerugian kedaluwarsa per kategori dan bentuk sediaan"
+      "title": "Expiry loss per category and dosage form"
     }
   ]
 }

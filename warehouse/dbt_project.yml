@@ -12,11 +12,11 @@ target-path: target
 clean-targets: [target, dbt_packages, logs]
 
 vars:
-  # Zona waktu bisnis: semua tanggal dan jam di mart memakai waktu lokal WIB.
+  # Business time zone: all dates and times in the marts use local WIB time.
   business_timezone: Asia/Jakarta
-  # Batas akhir versi SCD2 yang masih berlaku (lebih mudah di-join daripada NULL).
+  # End bound of the SCD2 version that is still current (easier to join than NULL).
   scd_end_of_time: "9999-12-31 00:00:00+00"
-  # Rentang dim_date.
+  # Range of dim_date.
   date_spine_start: "2024-01-01"
   date_spine_end: "2026-12-31"
 

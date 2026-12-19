@@ -1,22 +1,22 @@
 # Roadmap
 
-Rincian teknis: [specs/pharmacy-warehouse.md](specs/pharmacy-warehouse.md).
+Technical detail: [specs/pharmacy-warehouse.md](specs/pharmacy-warehouse.md).
 
-| Fase | Isi | Status |
+| Phase | Scope | Status |
 | --- | --- | --- |
-| 0 | Fondasi dokumen: spesifikasi, ADR awal, roadmap | Selesai |
-| 1 | OLTP: Docker Compose Postgres, DDL skema `pharmacy`, ERD | Selesai |
-| 2 | Simulator: master data, jam simulasi, penjualan, PO, batch/FEFO, data telat, perubahan master; pytest invarian | Selesai |
-| 3 | Extract incremental ke `raw` DuckDB (watermark `updated_at`) | Selesai |
-| 4 | dbt: staging, intermediate, dimensi (termasuk SCD2 dari raw) | Selesai |
-| 5 | dbt: empat tabel fakta, tes generic dan rekonsiliasi | Selesai |
-| 6 | Analisis: 10 pertanyaan bisnis, perbandingan OLTP vs. star schema | Selesai |
-| 7 | CI GitHub Actions; deploy dbt docs sebagai situs statis | Selesai |
-| 8 | README final, diagram, kartu portfolio di vvizh | Selesai (kartu live di vvizh, PR imam-db/vvizh#28) |
-| 9 | Ekspor untuk situs warehouse.vvizh.com (kontrak v1, spesifikasi di repo vvizh-warehouse) | Selesai |
+| 0 | Documentation foundation: spec, first ADRs, roadmap | Done |
+| 1 | OLTP: Docker Compose Postgres, DDL for the `pharmacy` schema, ERD | Done |
+| 2 | Simulator: master data, simulated clock, sales, POs, batches/FEFO, late data, master changes; pytest invariants | Done |
+| 3 | Incremental extract into DuckDB `raw` (`updated_at` watermark) | Done |
+| 4 | dbt: staging, intermediate, dimensions (including SCD2 from raw) | Done |
+| 5 | dbt: four fact tables, generic and reconciliation tests | Done |
+| 6 | Analysis: 10 business questions, OLTP vs. star schema comparison | Done |
+| 7 | GitHub Actions CI; deploy dbt docs as a static site | Done |
+| 8 | Final README, diagram, portfolio card on vvizh | Done (card live on vvizh, PR imam-db/vvizh#28) |
+| 9 | Export for the warehouse.vvizh.com site (contract v1, spec in the vvizh-warehouse repo) | Done |
 
-## Pengembangan lanjutan (belum dijadwalkan)
+## Future work (not scheduled)
 
-- CDC berbasis log (Debezium) sebagai pengganti watermark
-- Orkestrator (Dagster) bila pipeline bertambah
-- Dashboard ringan di atas marts
+- Log-based CDC (Debezium) instead of the watermark
+- An orchestrator (Dagster) if the pipeline grows
+- A lightweight dashboard on top of the marts

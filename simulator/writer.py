@@ -1,8 +1,8 @@
-"""Penampung tulisan harian ke OLTP: insert lewat COPY, update lewat executemany.
+"""Buffer for daily writes to the OLTP: inserts via COPY, updates via executemany.
 
-Simulator mengumpulkan semua perubahan satu hari simulasi, lalu menulisnya dalam
-satu transaksi. Update dengan kunci yang sama di hari yang sama hanya ditulis
-versi terakhirnya, seperti aplikasi yang menyimpan state terakhir sebuah baris.
+The simulator collects every change of one simulated day, then writes them in a
+single transaction. Updates with the same key on the same day keep only the last
+version, like an application that stores the final state of a row.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from typing import Any
 
 import psycopg
 
-# Urutan insert mengikuti foreign key.
+# Insert order follows the foreign keys.
 COLUMNS: dict[str, tuple[str, ...]] = {
     "city": ("city_id", "name", "province", "created_at", "updated_at"),
     "branch": ("branch_id", "code", "name", "branch_type", "city_id", "address", "opened_on", "created_at", "updated_at"),
@@ -61,11 +61,11 @@ class Writer:
         self.inserts[table].append(row)
 
     def update(self, sql: str, key: Any, params: tuple[Any, ...], before_inserts: bool = False) -> None:
-        """Daftarkan UPDATE; panggilan berikutnya dengan (sql, key) yang sama menimpa yang lama.
+        """Register an UPDATE; a later call with the same (sql, key) overwrites the earlier one.
 
-        before_inserts=True untuk update yang harus terjadi sebelum insert hari yang sama,
-        mis. menutup harga lama sebelum harga baru masuk (unique index satu harga aktif).
-        Baris yang di-update dengan cara ini harus sudah ada di database dari hari sebelumnya.
+        before_inserts=True is for updates that must happen before the same day's inserts,
+        e.g. closing the old price before the new price comes in (unique index on one active price).
+        Rows updated this way must already exist in the database from a previous day.
         """
         target = self.pre_updates if before_inserts else self.updates
         target.setdefault(sql, {})[key] = params
@@ -89,7 +89,7 @@ class Writer:
 
 
 def sync_identity_sequences(conn: psycopg.Connection) -> None:
-    """Simulator mengisi id secara eksplisit; samakan sequence identity agar insert biasa tetap jalan."""
+    """The simulator sets ids explicitly; align the identity sequences so ordinary inserts keep working."""
     with conn.cursor() as cur:
         for table, pk in PRIMARY_KEYS.items():
             cur.execute(

@@ -1,5 +1,5 @@
--- Pertanyaan yang sama di star schema (DuckDB): satu fakta dan empat dimensi, setiap join satu kunci.
--- Kategori berasal dari versi dim_product yang berlaku saat transaksi (SCD2).
+-- The same question on the star schema (DuckDB): one fact and four dimensions, each join on a single key.
+-- The category comes from the dim_product version in effect at the time of the sale (SCD2).
 select
     d.month_start as month,
     p.category_name as category,

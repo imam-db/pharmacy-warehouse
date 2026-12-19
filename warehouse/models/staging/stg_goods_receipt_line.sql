@@ -1,5 +1,5 @@
--- Baris penerimaan barang; setiap baris membawa satu batch.
--- Satu baris per versi (kunci, updated_at); is_latest = state terbaru.
+-- Goods receipt lines; each line carries one batch.
+-- One row per version (key, updated_at); is_latest = latest state.
 with versions as (
     {{ raw_versions('goods_receipt_line', 'receipt_line_id') }}
 )

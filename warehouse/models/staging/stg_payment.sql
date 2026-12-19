@@ -1,5 +1,5 @@
--- Pembayaran; satu transaksi bisa dibayar dengan lebih dari satu metode.
--- Satu baris per versi (kunci, updated_at); is_latest = state terbaru.
+-- Payments; one sale can be paid with more than one method.
+-- One row per version (key, updated_at); is_latest = latest state.
 with versions as (
     {{ raw_versions('payment', 'payment_id') }}
 )

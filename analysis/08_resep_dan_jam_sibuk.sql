@@ -1,5 +1,5 @@
--- Porsi penjualan dengan resep vs tanpa resep per cabang
--- Satu transaksi dihitung "dengan resep" bila menyertakan resep dokter (dim_sale_profile).
+-- Share of sales with vs without a prescription per branch
+-- A sale counts as "with prescription" if it includes a doctor's prescription (dim_sale_profile).
 select
     b.branch_code as cabang,
     b.city_name as kota,
@@ -23,7 +23,7 @@ where not f.is_voided
 group by all
 order by penjualan_resep_pct desc, cabang asc;
 
--- Jam sibuk: porsi transaksi per jam (WIB), hari kerja vs akhir pekan, semua toko
+-- Peak hours: share of sales per hour (WIB), weekdays vs weekends, all stores
 select
     f.sold_hour as jam,
     round(
@@ -40,7 +40,7 @@ where not f.is_voided
 group by all
 order by jam;
 
--- Jam tersibuk per cabang dan rata-rata transaksi per jam itu
+-- Busiest hour per branch and the average number of sales in that hour
 with hourly as (
     select
         f.branch_key,

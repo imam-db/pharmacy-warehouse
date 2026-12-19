@@ -1,4 +1,4 @@
-"""Ekspor untuk situs warehouse.vvizh.com: nilai mentah, JSON deterministik, ringkasan manifest dan warehouse."""
+"""Export for the warehouse.vvizh.com site: raw values, deterministic JSON, manifest and warehouse summaries."""
 
 from __future__ import annotations
 
@@ -55,7 +55,7 @@ def test_dumps_is_valid_sorted_and_one_row_per_line():
     text = jsonout.dumps(obj)
     assert json.loads(text) == obj
     assert text == jsonout.dumps(json.loads(text))
-    assert '    {"name": "x", "type": "BIGINT"}' in text  # objek skalar satu baris, kunci terurut
+    assert '    {"name": "x", "type": "BIGINT"}' in text  # scalar objects on one line, sorted keys
     assert "        [1],\n        [2]" in text
     assert text.index('"id"') < text.index('"schema_version"') < text.index('"tables"')
 

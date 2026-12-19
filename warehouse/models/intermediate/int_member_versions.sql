@@ -1,6 +1,6 @@
--- Versi SCD2 member. Dilacak: kota domisili, tier, dan status hapus (soft delete menutup
--- versi aktif dan membuka versi terakhir dengan is_deleted = true). Nama dan telepon
--- tidak dilacak: dimensi memakai nilai terbaru.
+-- SCD2 versions of members. Tracked: home city, tier, and deleted status (a soft delete closes
+-- the active version and opens a last version with is_deleted = true). Name and phone
+-- are not tracked: the dimension uses the latest value.
 
 with states as (
     select

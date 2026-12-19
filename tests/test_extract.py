@@ -1,6 +1,6 @@
-"""Extract incremental: raw harus menyimpan setiap versi yang terlihat, dan versi terakhirnya = OLTP.
+"""Incremental extract: raw must keep every version it saw, and the last version = OLTP.
 
-Butuh env PHARMACY_TEST_DSN (skema pharmacy di database itu di-reset).
+Needs env PHARMACY_TEST_DSN (the pharmacy schema in that database is reset).
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from simulator.db import connect, reset_schema
 from simulator.engine import Simulation, at
 
 DSN = os.environ.get("PHARMACY_TEST_DSN")
-needs_db = pytest.mark.skipif(not DSN, reason="PHARMACY_TEST_DSN belum di-set")
+needs_db = pytest.mark.skipif(not DSN, reason="PHARMACY_TEST_DSN is not set")
 
 CFG = SimConfig(seed=11, start=date(2025, 1, 1), days=30, price_change_days=(8,), reclass_day=12,
                 mutation_every_days=10, offline_prob=0.1, void_prob=0.02)
@@ -52,7 +52,7 @@ def pk(extractor: Extractor, table: str) -> str:
 @needs_db
 def test_satu_batch_per_hari_simulasi(pipeline):
     _pg, extractor, _ = pipeline
-    assert extractor.run_count() == CFG.days + 1  # + bootstrap (hari 0)
+    assert extractor.run_count() == CFG.days + 1  # + bootstrap (day 0)
 
 
 @needs_db
@@ -88,7 +88,7 @@ def test_raw_menyimpan_riwayat_perubahan(pipeline):
         raw_rows = extractor.duck.execute(f"SELECT count(*) FROM raw.{table}").fetchone()[0]
         oltp_rows = pg.execute(f"SELECT count(*) FROM pharmacy.{table}").fetchone()[0]
         assert raw_rows > oltp_rows, table
-    # Transaksi void terlihat dua kali: completed lalu voided.
+    # A voided sale is seen twice: completed, then voided.
     both = extractor.duck.execute("""
         SELECT count(*) FROM (SELECT sale_id FROM raw.sale GROUP BY sale_id
                                HAVING bool_or(status = 'completed') AND bool_or(status = 'voided'))
@@ -137,11 +137,11 @@ def test_jalan_gagal_tidak_meninggalkan_data_setengah_jadi(pipeline, monkeypatch
     def failing_load(self, *args, **kwargs):
         calls["n"] += 1
         if calls["n"] == 2:
-            raise RuntimeError("gagal di tengah jalan (disengaja)")
+            raise RuntimeError("failed midway (on purpose)")
         return original(self, *args, **kwargs)
 
     monkeypatch.setattr(Extractor, "_load", failing_load)
-    with pytest.raises(RuntimeError, match="disengaja"):
+    with pytest.raises(RuntimeError, match="on purpose"):
         extractor.run()
     monkeypatch.setattr(Extractor, "_load", original)
 
@@ -153,7 +153,7 @@ def test_jalan_gagal_tidak_meninggalkan_data_setengah_jadi(pipeline, monkeypatch
 
 @needs_db
 def test_schema_drift_ditolak(pipeline):
-    """Kolom baru di sumber harus menghentikan extract, bukan diam-diam hilang dari raw."""
+    """A new column in the source must stop the extract, not silently disappear from raw."""
     pg, _extractor, path = pipeline
     pg.execute("ALTER TABLE pharmacy.city ADD COLUMN island text")
     try:

@@ -1,17 +1,17 @@
-"""Data referensi statis untuk simulator: kota, cabang, supplier, kategori, produk, nama.
+"""Static reference data for the simulator: cities, branches, suppliers, categories, products, names.
 
-Semua nama produk memakai nama zat aktif generik (tanpa merek dagang). Harga dalam
-rupiah per satuan jual dan hanya ilustrasi. Nama orang dibuat dari daftar umum,
-tidak merujuk siapa pun.
+All product names use generic active-ingredient names (no brand names). Prices are in
+rupiah per sales unit and purely illustrative. Person names are built from common lists
+and do not refer to anyone.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
-# --- Lokasi -------------------------------------------------------------------
+# --- Locations -------------------------------------------------------------------
 
-# (nama kota, provinsi, metro tempat cabang melayani)
+# (city name, province, metro area the branch serves)
 CITIES: list[tuple[str, str, str | None]] = [
     ("Jakarta", "DKI Jakarta", "Jakarta"),
     ("Bekasi", "Jawa Barat", "Jakarta"),
@@ -32,8 +32,8 @@ class BranchSpec:
     name: str
     branch_type: str
     city: str
-    size: float  # pengali volume transaksi
-    transit_days: int  # lama kirim dari gudang pusat
+    size: float  # transaction volume multiplier
+    transit_days: int  # shipping time from the central warehouse
     opened_on: str
 
 
@@ -56,9 +56,9 @@ class SupplierSpec:
     name: str
     city: str
     lead_days: int
-    late_prob: float  # peluang datang terlambat
-    short_dated_prob: float  # peluang mengirim batch berumur pendek
-    partial_prob: float  # peluang kurang kirim di penerimaan pertama
+    late_prob: float  # chance of arriving late
+    short_dated_prob: float  # chance of shipping a short-dated batch
+    partial_prob: float  # chance of a short delivery at the first receipt
 
 
 SUPPLIERS: list[SupplierSpec] = [
@@ -70,7 +70,7 @@ SUPPLIERS: list[SupplierSpec] = [
     SupplierSpec("PBF-06", "PBF Cahaya Abadi", "Jakarta", 2, 0.05, 0.08, 0.04),
 ]
 
-# --- Produk -------------------------------------------------------------------
+# --- Products -------------------------------------------------------------------
 
 CATEGORIES: list[str] = [
     "Analgesik & Antipiretik",
@@ -87,11 +87,11 @@ CATEGORIES: list[str] = [
     "Obat Luar & P3K",
 ]
 
-# Kategori yang dibuat di tengah simulasi, dan zat aktif yang dipindah ke sana.
+# Category created mid-simulation, and the active ingredients moved into it.
 RECLASS_CATEGORY = "Imunomodulator"
 RECLASS_INGREDIENTS = ("Vitamin C", "Zinc", "Echinacea")
 
-# Pengali permintaan musim hujan (November–Maret) per kategori.
+# Rainy-season (November–March) demand multiplier per category.
 RAINY_SEASON_FACTOR: dict[str, float] = {
     "Batuk & Flu": 1.6,
     "Vitamin & Suplemen": 1.3,
@@ -101,7 +101,7 @@ RAINY_SEASON_FACTOR: dict[str, float] = {
 }
 RAINY_MONTHS = (11, 12, 1, 2, 3)
 
-# (bentuk sediaan, kekuatan, satuan jual, harga jual rupiah)
+# (dosage form, strength, sales unit, selling price in rupiah)
 Variant = tuple[str, str | None, str, int]
 
 
@@ -121,7 +121,7 @@ def _i(name: str, category: str, drug_class: str, popularity: float, *variants: 
 A, B, AB, VS, SC, KL, MT, KV, AD, AA, SS, P3K = CATEGORIES
 
 INGREDIENTS: list[Ingredient] = [
-    # Analgesik & antipiretik
+    # Analgesics & antipyretics
     _i("Paracetamol", A, "bebas", 10, ("tablet", "500 mg", "strip", 6000), ("tablet", "650 mg", "strip", 8000),
        ("sirup", "120 mg/5 ml", "botol", 18000), ("tetes", "100 mg/ml", "botol", 25000)),
     _i("Ibuprofen", A, "bebas_terbatas", 6, ("tablet", "200 mg", "strip", 7000), ("tablet", "400 mg", "strip", 10000),
@@ -131,7 +131,7 @@ INGREDIENTS: list[Ingredient] = [
     _i("Meloksikam", A, "keras", 2, ("tablet", "7,5 mg", "strip", 12000), ("tablet", "15 mg", "strip", 18000)),
     _i("Tramadol", A, "keras", 0.8, ("kapsul", "50 mg", "strip", 15000)),
     _i("Kodein", A, "narkotika", 0.4, ("tablet", "10 mg", "strip", 25000), ("tablet", "20 mg", "strip", 40000)),
-    # Batuk & flu
+    # Cough & flu
     _i("Dekstrometorfan", B, "bebas_terbatas", 5, ("sirup", "15 mg/5 ml", "botol", 16000), ("tablet", "15 mg", "strip", 5000)),
     _i("Guaifenesin", B, "bebas", 4, ("sirup", "100 mg/5 ml", "botol", 15000), ("tablet", "100 mg", "strip", 4500)),
     _i("Ambroksol", B, "keras", 5, ("tablet", "30 mg", "strip", 6000), ("sirup", "15 mg/5 ml", "botol", 22000)),
@@ -140,7 +140,7 @@ INGREDIENTS: list[Ingredient] = [
     _i("Obat Flu Kombinasi", B, "bebas_terbatas", 7, ("tablet", None, "strip", 4000), ("sirup", None, "botol", 17000)),
     _i("Salbutamol", B, "keras", 2, ("tablet", "2 mg", "strip", 5000), ("tablet", "4 mg", "strip", 7000),
        ("inhaler", "100 mcg", "pcs", 85000)),
-    # Antibiotik
+    # Antibiotics
     _i("Amoksisilin", AB, "keras", 5, ("kapsul", "500 mg", "strip", 12000), ("sirup kering", "125 mg/5 ml", "botol", 20000)),
     _i("Sefadroksil", AB, "keras", 3, ("kapsul", "500 mg", "strip", 25000), ("sirup kering", "125 mg/5 ml", "botol", 35000)),
     _i("Siprofloksasin", AB, "keras", 2.5, ("tablet", "500 mg", "strip", 18000)),
@@ -149,7 +149,7 @@ INGREDIENTS: list[Ingredient] = [
     _i("Kotrimoksazol", AB, "keras", 1.5, ("tablet", "480 mg", "strip", 7000), ("suspensi", "240 mg/5 ml", "botol", 18000)),
     _i("Klindamisin", AB, "keras", 1.2, ("kapsul", "300 mg", "strip", 30000)),
     _i("Doksisiklin", AB, "keras", 1, ("kapsul", "100 mg", "strip", 15000)),
-    # Vitamin & suplemen
+    # Vitamins & supplements
     _i("Vitamin C", VS, "bebas", 8, ("tablet", "500 mg", "strip", 10000), ("tablet effervescent", "1000 mg", "tube", 45000),
        ("tablet hisap", "50 mg", "botol", 15000)),
     _i("Vitamin B Kompleks", VS, "bebas", 4, ("tablet", None, "strip", 5000)),
@@ -162,7 +162,7 @@ INGREDIENTS: list[Ingredient] = [
     _i("Echinacea", VS, "bebas", 1.5, ("kapsul", "250 mg", "botol", 75000)),
     _i("Ferro Sulfat", VS, "bebas", 2, ("tablet", "300 mg", "strip", 6000)),
     _i("Minyak Ikan Omega-3", VS, "bebas", 2.5, ("kapsul lunak", "1000 mg", "botol", 95000)),
-    # Saluran cerna
+    # Digestive
     _i("Antasida", SC, "bebas", 6, ("tablet kunyah", None, "strip", 3500), ("suspensi", None, "botol", 15000)),
     _i("Omeprazol", SC, "keras", 4, ("kapsul", "20 mg", "strip", 15000)),
     _i("Lansoprazol", SC, "keras", 2, ("kapsul", "30 mg", "strip", 22000)),
@@ -173,7 +173,7 @@ INGREDIENTS: list[Ingredient] = [
     _i("Bisakodil", SC, "bebas_terbatas", 2, ("tablet", "5 mg", "strip", 5000), ("supositoria", "10 mg", "pcs", 12000)),
     _i("Attapulgit", SC, "bebas", 3, ("tablet", "600 mg", "strip", 7000)),
     _i("Ondansetron", SC, "keras", 1, ("tablet", "4 mg", "strip", 25000), ("tablet", "8 mg", "strip", 40000)),
-    # Kulit
+    # Skin
     _i("Hidrokortison", KL, "keras", 2, ("krim", "1%", "tube", 15000), ("krim", "2,5%", "tube", 20000)),
     _i("Mikonazol", KL, "bebas_terbatas", 2.5, ("krim", "2%", "tube", 18000), ("bedak", "2%", "botol", 25000)),
     _i("Ketokonazol", KL, "keras", 2, ("krim", "2%", "tube", 22000), ("sampo", "2%", "botol", 45000),
@@ -182,12 +182,12 @@ INGREDIENTS: list[Ingredient] = [
     _i("Asiklovir", KL, "keras", 1.5, ("krim", "5%", "tube", 15000), ("tablet", "400 mg", "strip", 20000)),
     _i("Kalamin", KL, "bebas", 2.5, ("losion", None, "botol", 15000)),
     _i("Gentamisin", KL, "keras", 1.5, ("salep", "0,1%", "tube", 12000)),
-    # Mata & THT
+    # Eye & ENT
     _i("Tetrahidrozolin", MT, "bebas_terbatas", 3, ("tetes mata", "0,05%", "botol", 18000)),
     _i("Kloramfenikol", MT, "keras", 2, ("tetes mata", "0,5%", "botol", 20000), ("salep mata", "1%", "tube", 15000)),
     _i("Air Mata Buatan", MT, "bebas", 2, ("tetes mata", "15 ml", "botol", 30000)),
     _i("Ofloksasin", MT, "keras", 1, ("tetes telinga", "0,3%", "botol", 45000)),
-    # Kardiovaskular
+    # Cardiovascular
     _i("Amlodipin", KV, "keras", 5, ("tablet", "5 mg", "strip", 8000), ("tablet", "10 mg", "strip", 12000)),
     _i("Kaptopril", KV, "keras", 2, ("tablet", "12,5 mg", "strip", 4000), ("tablet", "25 mg", "strip", 5000)),
     _i("Lisinopril", KV, "keras", 1.5, ("tablet", "10 mg", "strip", 12000)),
@@ -197,25 +197,25 @@ INGREDIENTS: list[Ingredient] = [
     _i("Atorvastatin", KV, "keras", 3, ("tablet", "20 mg", "strip", 25000)),
     _i("Furosemid", KV, "keras", 1.2, ("tablet", "40 mg", "strip", 5000)),
     _i("Klopidogrel", KV, "keras", 1.5, ("tablet", "75 mg", "strip", 30000)),
-    # Antidiabetes
+    # Antidiabetics
     _i("Metformin", AD, "keras", 5, ("tablet", "500 mg", "strip", 6000), ("tablet", "850 mg", "strip", 8000)),
     _i("Glimepirid", AD, "keras", 3, ("tablet", "1 mg", "strip", 12000), ("tablet", "2 mg", "strip", 16000)),
     _i("Glibenklamid", AD, "keras", 1.5, ("tablet", "5 mg", "strip", 4000)),
     _i("Akarbose", AD, "keras", 1, ("tablet", "50 mg", "strip", 25000)),
-    # Antialergi
+    # Antiallergics
     _i("Klorfeniramin Maleat", AA, "bebas_terbatas", 5, ("tablet", "4 mg", "strip", 2500)),
     _i("Setirizin", AA, "keras", 4, ("tablet", "10 mg", "strip", 6000), ("sirup", "5 mg/5 ml", "botol", 25000)),
     _i("Loratadin", AA, "keras", 2.5, ("tablet", "10 mg", "strip", 9000)),
     _i("Deksametason", AA, "keras", 3, ("tablet", "0,5 mg", "strip", 3000)),
     _i("Metilprednisolon", AA, "keras", 2.5, ("tablet", "4 mg", "strip", 10000), ("tablet", "16 mg", "strip", 30000)),
-    # Sistem saraf
+    # Nervous system
     _i("Alprazolam", SS, "psikotropika", 0.6, ("tablet", "0,5 mg", "strip", 20000), ("tablet", "1 mg", "strip", 32000)),
     _i("Diazepam", SS, "psikotropika", 0.6, ("tablet", "2 mg", "strip", 8000), ("tablet", "5 mg", "strip", 12000)),
     _i("Klobazam", SS, "psikotropika", 0.3, ("tablet", "10 mg", "strip", 30000)),
     _i("Amitriptilin", SS, "keras", 0.6, ("tablet", "25 mg", "strip", 8000)),
     _i("Betahistin", SS, "keras", 1.2, ("tablet", "6 mg", "strip", 15000), ("tablet", "24 mg", "strip", 45000)),
     _i("Flunarizin", SS, "keras", 1, ("kapsul", "5 mg", "strip", 12000)),
-    # Obat luar & P3K
+    # Topicals & first aid
     _i("Povidon Iodin", P3K, "bebas", 3, ("larutan", "10% 30 ml", "botol", 18000), ("larutan", "10% 60 ml", "botol", 30000)),
     _i("Alkohol 70%", P3K, "bebas", 2.5, ("larutan", "100 ml", "botol", 12000)),
     _i("Minyak Kayu Putih", P3K, "bebas", 5, ("cairan", "60 ml", "botol", 25000), ("cairan", "120 ml", "botol", 45000)),
@@ -226,12 +226,12 @@ INGREDIENTS: list[Ingredient] = [
 
 PRESCRIPTION_CLASSES = ("keras", "psikotropika", "narkotika")
 
-# Sediaan cair, tetes, dan semi-padat umumnya berumur simpan lebih pendek dari tablet/kapsul.
+# Liquids, drops and semi-solids generally have a shorter shelf life than tablets/capsules.
 SHORT_SHELF_FORMS = frozenset({
     "sirup", "suspensi", "sirup kering", "tetes", "tetes mata", "tetes telinga", "salep mata", "krim", "gel", "losion",
 })
 
-# --- Nama orang ----------------------------------------------------------------
+# --- Person names ----------------------------------------------------------------
 
 FIRST_NAMES: list[tuple[str, str]] = [
     ("Adi", "M"), ("Agus", "M"), ("Andi", "M"), ("Arif", "M"), ("Bayu", "M"), ("Budi", "M"),

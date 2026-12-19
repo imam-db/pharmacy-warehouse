@@ -8,38 +8,38 @@ models:
         scd: 2
         summary: "Products, versioned when name, category, drug class, prescription rule or price changes"
     description: >
-      Produk, SCD Type 2. Versi baru dibuat saat nama, kategori, golongan obat, status resep,
-      harga jual, atau status hapus berubah. Titik perubahan berasal dari riwayat baris
-      `product` di raw dan rentang `product_price` di OLTP.
+      Products, SCD Type 2. A new version is created when name, category, drug class,
+      prescription status, selling price, or deleted status changes. Change points come from the row
+      history of `product` in raw and the `product_price` ranges in the OLTP.
     data_tests:
       - scd2_valid:
           arguments:
             natural_key: product_id
     columns:
       - name: product_key
-        description: Surrogate key versi (md5 dari product_id dan valid_from).
+        description: Version surrogate key (md5 of product_id and valid_from).
         data_tests: [unique, not_null]
       - name: product_id
-        description: Kunci natural dari OLTP.
+        description: Natural key from the OLTP.
         data_tests: [not_null]
       - name: category_name
-        description: Kategori terapi yang berlaku di versi ini.
+        description: Therapeutic category in effect in this version.
         data_tests: [not_null]
       - name: drug_class
-        description: Golongan obat (bebas, bebas terbatas, keras, psikotropika, narkotika).
+        description: "Drug class: bebas (over the counter), bebas_terbatas (limited over the counter), keras (prescription-only), psikotropika (psychotropic), narkotika (narcotic)."
         data_tests:
           - accepted_values:
               arguments:
                 values: ["bebas", "bebas_terbatas", "keras", "psikotropika", "narkotika"]
       - name: unit_price
-        description: Harga jual per satuan yang berlaku di versi ini.
+        description: Selling price per unit in effect in this version.
         data_tests: [not_null]
       - name: valid_from
-        description: Awal masa berlaku versi (inklusif).
+        description: Start of the version's validity (inclusive).
       - name: valid_to
-        description: Akhir masa berlaku versi (eksklusif); versi aktif berakhir 9999-12-31.
+        description: End of the version's validity (exclusive); the current version ends at 9999-12-31.
       - name: is_current
-        description: True untuk versi yang berlaku sekarang.
+        description: True for the version in effect now.
 
   - name: dim_member
     config:
@@ -48,18 +48,18 @@ models:
         scd: 2
         summary: "Loyalty members, versioned by city and tier"
     description: >
-      Member, SCD Type 2 untuk kota domisili, tier, dan status hapus; atribut identitas
-      memakai nilai terbaru. Baris `member_key = '-1'` mewakili pembeli non-member.
+      Members, SCD Type 2 for home city, tier, and deleted status; identity attributes
+      use the latest value. The row `member_key = '-1'` represents non-member customers.
     data_tests:
       - scd2_valid:
           arguments:
             natural_key: member_id
     columns:
       - name: member_key
-        description: Surrogate key versi; '-1' untuk non-member.
+        description: Version surrogate key; '-1' for non-members.
         data_tests: [unique, not_null]
       - name: member_id
-        description: Kunci natural; -1 untuk non-member.
+        description: Natural key; -1 for non-members.
         data_tests: [not_null]
       - name: member_tier
         data_tests:
@@ -67,9 +67,9 @@ models:
               arguments:
                 values: ["basic", "silver", "gold"]
       - name: cohort_month
-        description: Bulan pendaftaran (WIB), untuk analisis retensi kohort.
+        description: Registration month (WIB), for cohort retention analysis.
       - name: is_deleted
-        description: True di versi setelah member dihapus (soft delete di OLTP).
+        description: True in the version after the member is deleted (soft delete in the OLTP).
 
   - name: dim_employee
     config:
@@ -78,8 +78,8 @@ models:
         scd: 2
         summary: "Staff, versioned by branch and role"
     description: >
-      Karyawan, SCD Type 2 untuk cabang penempatan dan peran. Baris `employee_key = '-1'`
-      untuk pergerakan tanpa petugas tercatat.
+      Employees, SCD Type 2 for assigned branch and role. The row `employee_key = '-1'`
+      is for movements without a recorded employee.
     data_tests:
       - scd2_valid:
           arguments:
@@ -93,7 +93,7 @@ models:
               arguments:
                 values: ["pharmacist", "assistant_pharmacist", "cashier", "warehouse_staff"]
       - name: branch_code
-        description: Cabang penempatan yang berlaku di versi ini (NULL di baris khusus -1).
+        description: Assigned branch in effect in this version (NULL in the special row -1).
         data_tests:
           - not_null:
               config:
@@ -105,7 +105,7 @@ models:
         kind: "dimension"
         scd: 1
         summary: "Eight pharmacies and the central warehouse"
-    description: Cabang apotek dan gudang pusat, SCD Type 1.
+    description: Pharmacy branches and the central warehouse, SCD Type 1.
     columns:
       - name: branch_key
         data_tests: [unique, not_null]
@@ -118,7 +118,7 @@ models:
         kind: "dimension"
         scd: 1
         summary: "Pharmaceutical wholesalers"
-    description: Supplier (pedagang besar farmasi), SCD Type 1.
+    description: Suppliers (pharmaceutical wholesalers), SCD Type 1.
     columns:
       - name: supplier_key
         data_tests: [unique, not_null]
@@ -132,8 +132,8 @@ models:
         scd: 1
         summary: "Supplier lots with expiry date and shelf life at receipt"
     description: >
-      Batch (lot) dari supplier, SCD Type 1. `shelf_days_at_receipt` = sisa umur simpan saat
-      batch pertama kali diterima; `is_short_dated` menandai batch dengan sisa < 210 hari.
+      Batches (lots) from suppliers, SCD Type 1. `shelf_days_at_receipt` = remaining shelf life when the
+      batch was first received; `is_short_dated` flags batches with fewer than 210 days left.
     columns:
       - name: batch_key
         data_tests: [unique, not_null]
@@ -142,7 +142,7 @@ models:
       - name: expiry_date
         data_tests: [not_null]
       - name: received_date
-        description: Tanggal (WIB) batch pertama kali diterima di gudang.
+        description: Date (WIB) the batch was first received at the warehouse.
         data_tests: [not_null]
 
   - name: dim_date
@@ -151,14 +151,14 @@ models:
         kind: "dimension"
         summary: "Calendar with national holidays and the rainy season"
     description: >
-      Kalender WIB dengan hari libur nasional dan musim hujan (November–Maret), plus baris
-      `date_key = -1` untuk tonggak yang belum terjadi.
+      WIB calendar with national public holidays and the rainy season (November–March), plus a row
+      `date_key = -1` for milestones that have not happened yet.
     columns:
       - name: date_key
-        description: Tanggal dalam format yyyymmdd.
+        description: Date in yyyymmdd format.
         data_tests: [unique, not_null]
       - name: date_day
-        description: Tanggal; NULL hanya di baris khusus date_key = -1 ("Belum terjadi").
+        description: Date; NULL only in the special row date_key = -1 ("Belum terjadi", i.e. not yet happened).
         data_tests: [unique]
 
   - name: dim_sale_profile
@@ -167,8 +167,8 @@ models:
         kind: "dimension"
         summary: "Junk dimension: payment method, prescription, member, late sync"
     description: >
-      Junk dimension per transaksi: metode bayar (atau "split"), dengan/tanpa resep,
-      member/umum, dan telat sinkron (> 1 jam setelah transaksi).
+      Junk dimension per sale: payment method (or "split"), with/without prescription,
+      member/general customer, and late sync (> 1 hour after the sale).
     columns:
       - name: sale_profile_key
         data_tests: [unique, not_null]

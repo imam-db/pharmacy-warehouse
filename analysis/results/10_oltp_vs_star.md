@@ -1,25 +1,25 @@
 # 10_oltp_vs_star
 
-SQL: [`oltp.sql`](../10_oltp_vs_star/oltp.sql) (Postgres), [`star.sql`](../10_oltp_vs_star/star.sql) (DuckDB). Rencana eksekusi: [`10_plan_oltp_postgres.txt`](10_plan_oltp_postgres.txt), [`10_plan_star_duckdb.txt`](10_plan_star_duckdb.txt).
+SQL: [`oltp.sql`](../10_oltp_vs_star/oltp.sql) (Postgres), [`star.sql`](../10_oltp_vs_star/star.sql) (DuckDB). Execution plans: [`10_plan_oltp_postgres.txt`](10_plan_oltp_postgres.txt), [`10_plan_star_duckdb.txt`](10_plan_star_duckdb.txt).
 
-## Bentuk query dan waktu eksekusi
+## Query shape and execution time
 
 | | OLTP (Postgres) | Star schema (DuckDB) |
 | --- | --- | --- |
-| Baris SQL | 15 | 13 |
+| SQL lines | 15 | 13 |
 | Join | 6 | 4 |
-| Baris hasil | 1.248 | 1.216 |
-| Waktu (median 5×) | 1.181 ms | 50 ms |
+| Result rows | 1,248 | 1,216 |
+| Time (median of 5 runs) | 964 ms | 34 ms |
 
-## Total penjualan bersih
+## Total net sales
 
-| OLTP | Star | Selisih |
+| OLTP | Star | Difference |
 | --- | --- | --- |
-| 7.919.080.365 | 7.919.080.365 | 0 |
+| 7,919,080,365 | 7,919,080,365 | 0 |
 
-## Kategori dengan selisih (kategori saat ini vs kategori saat transaksi)
+## Categories that differ (current category vs category at transaction time)
 
-| Kategori | OLTP (juta) | Star (juta) | Selisih (juta) |
+| Category | OLTP (million) | Star (million) | Difference (million) |
 | --- | --- | --- | --- |
-| Vitamin & Suplemen | 2.082,55 | 2.559,47 | +476,92 |
-| Imunomodulator | 1.169,48 | 692,56 | -476,92 |
+| Imunomodulator | 1,169.48 | 692.56 | -476.92 |
+| Vitamin & Suplemen | 2,082.55 | 2,559.47 | +476.92 |
