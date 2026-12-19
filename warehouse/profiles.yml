@@ -1,6 +1,6 @@
-# Profil dbt untuk DuckDB lokal. File DuckDB sama dengan tujuan extract (lihat extract/).
-# Jalankan dari root repo: uv run dbt build --project-dir warehouse --profiles-dir warehouse
-# (path relatif dihitung dari folder tempat dbt dijalankan, bukan dari folder proyek).
+# dbt profile for local DuckDB. The DuckDB file is the same as the extract target (see extract/).
+# Run from the repo root: uv run dbt build --project-dir warehouse --profiles-dir warehouse
+# (the relative path is resolved from the folder dbt runs in, not from the project folder).
 pharmacy_warehouse:
   target: dev
   outputs:

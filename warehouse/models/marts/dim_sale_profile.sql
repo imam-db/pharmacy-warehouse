@@ -1,6 +1,6 @@
--- Junk dimension: kombinasi flag kecil per transaksi, supaya tidak menjadi banyak dimensi
--- satu kolom. "split" = dibayar dengan lebih dari satu metode. Telat sinkron = tiba di
--- server lebih dari 1 jam setelah transaksi (kasir sempat offline).
+-- Junk dimension: a combination of small flags per sale, so they do not become many
+-- single-column dimensions. "split" = paid with more than one method. Late sync = arrived at the
+-- server more than 1 hour after the sale (the cashier went offline).
 
 with methods as (
     select unnest(['cash', 'qris', 'debit', 'ewallet', 'split']) as payment_method

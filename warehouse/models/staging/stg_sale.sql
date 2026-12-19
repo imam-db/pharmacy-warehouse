@@ -1,5 +1,5 @@
--- Transaksi kasir; synced_at > sold_at untuk kasir yang sempat offline.
--- Satu baris per versi (kunci, updated_at); is_latest = state terbaru.
+-- Cashier sales; synced_at > sold_at for cashiers that went offline.
+-- One row per version (key, updated_at); is_latest = latest state.
 with versions as (
     {{ raw_versions('sale', 'sale_id') }}
 )

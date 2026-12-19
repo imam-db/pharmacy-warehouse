@@ -1,11 +1,11 @@
 {#
-  Semua versi unik sebuah baris dari raw (append-only), satu baris per (kunci, updated_at).
+  All unique versions of a row from raw (append-only), one row per (key, updated_at).
 
-  Raw bisa berisi versi yang sama lebih dari sekali bila extract mengulang rentang
-  setelah gagal; ambil yang pertama kali terlihat. Dedup dilakukan di subquery lebih
-  dulu, karena window function dievaluasi sebelum QUALIFY. Kolom tambahan:
-    version_no   — urutan versi per kunci, mulai 1
-    is_latest    — versi terbaru per kunci (= state OLTP saat extract terakhir)
+  Raw can hold the same version more than once if an extract repeats a range
+  after a failure; keep the one seen first. Deduplication happens in a subquery
+  first, because window functions are evaluated before QUALIFY. Extra columns:
+    version_no   — version sequence per key, starting at 1
+    is_latest    — latest version per key (= OLTP state at the last extract)
 #}
 {% macro raw_versions(table_name, key) -%}
     select
@@ -15,8 +15,8 @@
     from (
         select *
         from {{ source('raw', table_name) }}
-        -- max_extract_batch: bangun warehouse seolah-olah hanya extract s.d. batch ini yang sudah
-        -- jalan (dipakai untuk menguji model incremental terhadap full refresh).
+        -- max_extract_batch: build the warehouse as if only extracts up to this batch had
+        -- run (used to test the incremental model against a full refresh).
         where _batch_id <= {{ var('max_extract_batch', 999999999) }}
         qualify row_number() over (partition by {{ key }}, updated_at order by _batch_id) = 1
     )

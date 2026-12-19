@@ -2,102 +2,103 @@
 
 [![CI](https://github.com/imam-db/pharmacy-warehouse/actions/workflows/ci.yml/badge.svg)](https://github.com/imam-db/pharmacy-warehouse/actions/workflows/ci.yml) · [dbt docs](https://imam-db.github.io/pharmacy-warehouse/)
 
-Dari database operasional jaringan apotek ke data warehouse star schema: **Postgres (OLTP) → DuckDB + dbt (OLAP)**, lengkap dengan simulator data, extract incremental, SCD Type 2, tes rekonsiliasi, dan 10 analisis bisnis.
+From a pharmacy chain's operational database to a star schema data warehouse: **Postgres (OLTP) → DuckDB + dbt (OLAP)**, with a data simulator, an incremental extract, SCD Type 2, reconciliation tests and 10 business analyses.
 
-![Arsitektur: simulator → Postgres OLTP → extract harian → DuckDB raw → dbt → star schema dengan 4 fakta dan 8 dimensi](docs/architecture.svg)
+![Architecture: simulator → Postgres OLTP → daily extract → DuckDB raw → dbt → star schema with 4 facts and 8 dimensions](docs/architecture.svg)
 
-## Kasusnya
+## The case
 
-*Apotek Sehat Bersama* adalah jaringan apotek fiktif: 8 apotek di 4 kota dan satu gudang pusat. Simulator meniru aplikasi kasir dan pembelian selama setahun. Data itu sengaja dibuat berantakan seperti data sungguhan:
+*Apotek Sehat Bersama* is a fictional pharmacy chain: 8 pharmacies in 4 cities and one central warehouse. A simulator plays the part of its till and purchasing software for a year. The data is made messy on purpose, the way real data is:
 
-| Yang terjadi di apotek | Tantangan data engineering-nya |
+| What happens at the pharmacy | What it asks of data engineering |
 | --- | --- |
-| Harga naik, produk pindah kategori, member pindah kota, kasir dimutasi | **SCD Type 2**: penjualan Maret harus tetap tercatat dengan harga dan kategori Maret |
-| Kasir cabang offline, transaksinya baru masuk sampai dua hari kemudian | **Late-arriving data**: model incremental tidak boleh melewatkannya |
-| Transaksi dibatalkan keesokan harinya | Fakta yang berubah setelah dimuat |
-| Obat punya batch dan tanggal kedaluwarsa, dijual FEFO | Stok per batch, snapshot harian, kerugian kedaluwarsa per supplier |
-| PO diterima sebagian, terlambat, lalu dibayar | Accumulating snapshot dengan tonggak yang belum terjadi |
+| Prices rise, products change category, members move city, cashiers move branch | **SCD Type 2**: a sale in March must keep March's price and category |
+| A branch till goes offline and its transactions arrive up to two days later | **Late-arriving data**: an incremental model must not miss them |
+| A transaction is voided the next day | A fact that changes after it was loaded |
+| Medicines have batches and expiry dates and are sold FEFO | Stock per batch, a daily snapshot, expiry losses per supplier |
+| POs are received in parts, late, then paid | An accumulating snapshot with milestones that have not happened yet |
 
-Satu tahun simulasi menghasilkan ±200 ribu transaksi kasir (335 ribu baris item), 8 ribu member, dan 1.400 baris PO. Semuanya deterministik dari satu seed.
+One simulated year produces about 200,000 till transactions (335,000 item lines), 8,000 members and 1,400 PO lines. Everything is deterministic from one seed.
 
-## Yang dibangun
+## What is built
 
-1. **OLTP** ([`oltp/schema.sql`](oltp/schema.sql), [ERD](docs/erd-oltp.md)). 21 tabel 3NF di Postgres. Aturan bisnis dijaga constraint, misalnya obat keras wajib resep, stok tidak boleh negatif, dan hanya satu harga aktif per produk. Ada juga smoke test yang membuktikan constraint itu menolak data salah.
-2. **Simulator** ([`simulator/`](simulator/)). Jam simulasi dan `random.Random(seed)` membuat data reprodusibel. Penjualan memakai FEFO, gudang memesan ke supplier dengan MOQ, dan setiap supplier punya profil keterlambatan.
-3. **Extract** ([`extract/`](extract/)). Berjalan tiap malam dengan watermark `updated_at` dari satu snapshot `REPEATABLE READ`. Data dimuat ke lapisan raw DuckDB yang append-only, dalam satu transaksi per run, dengan deteksi perubahan skema.
-4. **Warehouse dbt** ([`warehouse/`](warehouse/), [star schema](docs/star-schema.md)). Terdiri dari staging, versi SCD2 yang dibangun dari riwayat raw, 8 dimensi, dan 4 fakta, yaitu satu dari setiap jenis Kimball: transaction, incremental, periodic snapshot, dan accumulating snapshot.
-5. **Analisis** ([`analysis/`](analysis/README.md)). Sepuluh pertanyaan bisnis dalam SQL beserta hasil dan temuannya, termasuk perbandingan langsung OLTP vs star schema.
+1. **OLTP** ([`oltp/schema.sql`](oltp/schema.sql), [ERD](docs/erd-oltp.md)). 21 3NF tables in Postgres. Business rules are guarded by constraints, for example prescription-only medicines need a prescription, stock cannot go negative, and a product has only one active price. A smoke test proves the constraints reject bad data.
+2. **Simulator** ([`simulator/`](simulator/)). A simulated clock and `random.Random(seed)` make the data reproducible. Sales use FEFO, the warehouse orders from suppliers with a MOQ, and every supplier has its own lateness profile.
+3. **Extract** ([`extract/`](extract/)). Runs every night with an `updated_at` watermark from a single `REPEATABLE READ` snapshot. Data is loaded into an append-only DuckDB raw layer, in one transaction per run, with schema drift detection.
+4. **dbt warehouse** ([`warehouse/`](warehouse/), [star schema](docs/star-schema.md)). Staging, SCD2 versions built from the raw history, 8 dimensions and 4 facts, one of each kind Kimball describes: sales lines as a transaction fact loaded incrementally, stock movements as a ledger, a daily stock periodic snapshot, and purchase order lines as an accumulating snapshot.
+5. **Analysis** ([`analysis/`](analysis/README.md)). Ten business questions in SQL with results and findings, including a direct comparison of OLTP vs. star schema.
 
-## Beberapa temuan
+## Some findings
 
-- Batch yang sudah berumur pendek saat diterima **32 kali lebih mungkin** berakhir kedaluwarsa (25,8% vs 0,8%). Supplier yang paling sering mengirimnya juga punya rasio kerugian tertinggi.
-- Kalau `dim_product` dibuat SCD1 (hanya harga terbaru), pendapatan setahun tercatat **3,3% terlalu tinggi**.
-- Pertanyaan yang sama di OLTP dan star schema menghasilkan total yang identik, tapi OLTP salah menempatkan **Rp 477 juta** penjualan ke kategori yang salah karena tidak menyimpan riwayat reklasifikasi.
-- Data dari kasir offline membuat laporan penjualan pagi berubah rata-rata **2%**, dan sampai **26%** pada hari terburuk. Angka ini hanya bisa dihitung karena raw menyimpan setiap versi.
+- Batches that arrive already short-dated are **32 times as likely** to end up expired (25.8% vs. 0.8%). The supplier that sends them most often also has the highest loss ratio.
+- If `dim_product` were SCD1 (latest price only), the year's revenue would be recorded **3.3% too high**.
+- The same question on the OLTP and on the star schema gives identical totals, but the OLTP puts **Rp 477 million** of sales in the wrong category because it keeps no reclassification history.
+- Data from offline tills revises the morning sales report by **2%** on average, and by up to **26%** on the worst day. This can only be computed because raw keeps every version.
 
-Simulator tidak memodelkan elastisitas harga atau musim pada pengiriman. Temuan yang menyentuh hal itu menyebutkannya, alih-alih mengarang penjelasan.
+The simulator does not model price elasticity or seasonality in deliveries. Findings that touch on those say so instead of inventing an explanation.
 
-## Keputusan desain
+## Design decisions
 
-| Keputusan | Kenapa | ADR |
+| Decision | Why | ADR |
 | --- | --- | --- |
-| Postgres untuk OLTP, DuckDB + dbt untuk OLAP | Dua mesin yang berbeda sifat, tanpa server warehouse | [0001](docs/adr/0001-stack-postgres-duckdb-dbt.md) |
-| Pemodelan dimensional Kimball | Pertanyaan bisnis per proses, dimensi dipakai bersama (bus matrix) | [0002](docs/adr/0002-pemodelan-dimensional-kimball.md) |
-| Data sintetis dengan jam simulasi | Bisa dibagikan, reprodusibel, dan fenomenanya bisa dikendalikan | [0003](docs/adr/0003-data-sintetis-dengan-jam-simulasi.md) |
-| Raw append-only; SCD2 dibangun dari raw, bukan dbt snapshot | Warehouse bisa dibangun ulang dari nol dengan hasil yang sama | [0004](docs/adr/0004-raw-append-only-dan-scd2-dari-raw.md) |
-| Kunci hash, rentang `[valid_from, valid_to)` sampai 9999-12-31, waktu berlaku = waktu bisnis | Kunci stabil antar build, dan data telat jatuh ke versi yang benar | [0005](docs/adr/0005-konvensi-kunci-dan-rentang-dimensi.md) |
+| Postgres for OLTP, DuckDB + dbt for OLAP | Two engines with different characters, and no warehouse server | [0001](docs/adr/0001-stack-postgres-duckdb-dbt.md) |
+| Kimball dimensional modelling | Business questions per process, dimensions shared across them (bus matrix) | [0002](docs/adr/0002-kimball-dimensional-modelling.md) |
+| Synthetic data with a simulated clock | Shareable, reproducible, and the phenomena can be controlled | [0003](docs/adr/0003-synthetic-data-with-simulated-clock.md) |
+| Append-only raw; SCD2 built from raw, not dbt snapshots | The warehouse can be rebuilt from scratch with the same result | [0004](docs/adr/0004-append-only-raw-and-scd2-from-raw.md) |
+| Hash keys, `[valid_from, valid_to)` ranges up to 9999-12-31, effective time = business time | Keys are stable across builds, and late data lands on the right version | [0005](docs/adr/0005-key-and-dimension-range-conventions.md) |
+| Code, docs and commit messages in English | A public portfolio repo read by people who may not read Indonesian | [0006](docs/adr/0006-english-only.md) |
 
-## Bagaimana kebenarannya diuji
+## How correctness is tested
 
-- **pytest (24 tes).**
-  - Simulator: determinisme, stok tidak pernah minus, resep, kedaluwarsa.
-  - Extract: versi terbaru di raw sama persis dengan OLTP untuk semua kolom; run ulang tidak menambah apa pun; run yang gagal tidak meninggalkan data separuh; perubahan skema terdeteksi.
-- **dbt (189 tes).**
-  - Tes kunci dan relasi untuk setiap fakta dan dimensi.
-  - Tes generik buatan sendiri, `scd2_valid`: tanpa celah, tanpa tumpang tindih, tepat satu versi aktif.
-  - Tes rekonsiliasi. Contohnya, jumlah kumulatif ledger pergerakan stok sampai akhir **setiap hari** harus sama dengan snapshot stok harian. Keduanya dibangun dari sumber yang berbeda.
-- **Incremental = full refresh.** [`scripts/check_incremental.py`](scripts/check_incremental.py) membangun warehouse sampai 80% batch, menjalankan incremental untuk sisanya, lalu membandingkannya baris per baris dengan full refresh.
-- **Reprodusibel.** Dua build dari nol dengan seed yang sama menghasilkan isi marts yang identik (`scripts/build_all.py --fingerprint`). Hasil analisis juga deterministik.
-- **CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)). Menjalankan semuanya di atas, ditambah SQLFluff dan simulasi 60 hari, di setiap pull request. dbt docs (lineage dan deskripsi setiap kolom) diterbitkan ke [GitHub Pages](https://imam-db.github.io/pharmacy-warehouse/) dari `main`.
+- **pytest (24 tests).**
+  - Simulator: determinism, stock never negative, prescriptions, expiry.
+  - Extract: the latest version in raw equals the OLTP exactly for every column; re-running adds nothing; a failed run leaves no half-written data; schema changes are detected.
+- **dbt (189 tests).**
+  - Key and relationship tests on every fact and dimension.
+  - A custom generic test, `scd2_valid`: no gaps, no overlaps, exactly one current version.
+  - Reconciliation tests. For example, the cumulative sum of the stock movement ledger up to the end of **every day** must equal the daily stock snapshot. The two are built from different sources.
+- **Incremental = full refresh.** [`scripts/check_incremental.py`](scripts/check_incremental.py) builds the warehouse up to 80% of the batches, runs an incremental build for the rest, then compares it row by row with a full refresh.
+- **Reproducible.** Two builds from scratch with the same seed produce identical marts (`scripts/build_all.py --fingerprint`). The analysis results are deterministic too.
+- **CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)). Runs all of the above, plus SQLFluff and a 60-day simulation, on every pull request. The dbt docs (lineage and a description of every column) are published to [GitHub Pages](https://imam-db.github.io/pharmacy-warehouse/) from `main`.
 
-## Menjalankan
+## Run it
 
-Butuh [uv](https://docs.astral.sh/uv/) dan Postgres 16+, misalnya lewat Docker.
+You need [uv](https://docs.astral.sh/uv/) and Postgres 16+, for example through Docker.
 
 ```bash
-docker compose up -d                       # Postgres 16 di localhost:5433, skema dibuat otomatis
+docker compose up -d                       # Postgres 16 on localhost:5433, schema created automatically
 uv sync
-uv run python scripts/build_all.py         # simulasi setahun + extract tiap malam, dbt build, analisis (±7 menit)
+uv run python scripts/build_all.py         # one-year simulation + nightly extract, dbt build, analysis (about 7 minutes)
 ```
 
-Versi cepat seperti CI: `--days 60`. Tanpa Docker, arahkan `PHARMACY_OLTP_DSN` ke Postgres mana pun. Hasilnya ada di `data/pharmacy.duckdb`, dengan schema `marts` untuk star schema dan `raw` untuk setiap versi dari OLTP.
+A quick version like CI's: `--days 60`. Without Docker, point `PHARMACY_OLTP_DSN` at any Postgres. The result is in `data/pharmacy.duckdb`, with the `marts` schema for the star schema and `raw` for every version from the OLTP.
 
-Langkah satu per satu:
+Step by step:
 
 ```bash
-uv run python -m simulator --reset --extract-to data/pharmacy.duckdb   # OLTP + extract harian
-uv run python -m extract                                                # satu extract incremental
-uv run dbt build --project-dir warehouse --profiles-dir warehouse      # model + tes
+uv run python -m simulator --reset --extract-to data/pharmacy.duckdb   # OLTP + daily extract
+uv run python -m extract                                                # one incremental extract
+uv run dbt build --project-dir warehouse --profiles-dir warehouse      # models + tests
 uv run dbt docs generate --project-dir warehouse --profiles-dir warehouse && uv run dbt docs serve --project-dir warehouse --profiles-dir warehouse
-uv run python analysis/run.py                                           # tulis ulang analysis/results/
+uv run python analysis/run.py                                           # rewrite analysis/results/
 uv run sqlfluff lint warehouse/models warehouse/tests warehouse/macros analysis
-uv run pytest                                                           # + PHARMACY_TEST_DSN untuk tes integrasi (skema di-reset!)
+uv run pytest                                                           # + PHARMACY_TEST_DSN for integration tests (the schema is reset!)
 ```
 
-## Peta repo
+## Repo map
 
-| Folder | Isi |
+| Folder | Contents |
 | --- | --- |
-| `oltp/` | DDL Postgres dan smoke test constraint |
-| `simulator/` | Katalog (cabang, supplier, produk), engine simulasi, alokasi FEFO, writer COPY |
-| `extract/` | Extract incremental ke DuckDB raw |
-| `warehouse/` | Proyek dbt: `staging/`, `intermediate/`, `marts/`, macro, seed hari libur, tes singular |
-| `analysis/` | 10 analisis, hasil di `results/`, temuan di `README.md` |
-| `scripts/` | `build_all.py` (satu perintah), `check_incremental.py`, `export_site.py` |
-| `export/` | Hasil analisis dan ringkasan warehouse sebagai JSON untuk situs warehouse.vvizh.com (dalam pembuatan, repo `vvizh-warehouse`) |
-| `docs/` | [Spesifikasi](docs/specs/pharmacy-warehouse.md), [ADR](docs/adr/README.md), [roadmap](docs/roadmap.md), ERD, star schema |
+| `oltp/` | Postgres DDL and the constraint smoke test |
+| `simulator/` | Catalogue (branches, suppliers, products), the simulation engine, FEFO allocation, the COPY writer |
+| `extract/` | Incremental extract into DuckDB raw |
+| `warehouse/` | The dbt project: `staging/`, `intermediate/`, `marts/`, macros, a public holiday seed, singular tests |
+| `analysis/` | 10 analyses, results in `results/`, findings in `README.md` |
+| `scripts/` | `build_all.py` (one command), `check_incremental.py`, `export_site.py` |
+| `export/` | Analysis results and a warehouse summary as JSON read by [warehouse.vvizh.com/pharmacy/](https://warehouse.vvizh.com/pharmacy/) (repo [`vvizh-warehouse`](https://github.com/imam-db/vvizh-warehouse)) |
+| `docs/` | [Spec](docs/specs/pharmacy-warehouse.md), [ADRs](docs/adr/README.md), [roadmap](docs/roadmap.md), ERD, star schema |
 
-Riwayat perubahan per fase ada di [CHANGELOG](CHANGELOG.md).
+The change history by phase is in the [CHANGELOG](CHANGELOG.md).
 
 ## Stack
 

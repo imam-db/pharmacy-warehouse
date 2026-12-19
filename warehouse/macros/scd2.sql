@@ -1,14 +1,14 @@
 {#
-  Ubah deretan "state" sebuah entitas menjadi rentang SCD Type 2 (ADR 0004).
+  Turn a sequence of entity "states" into SCD Type 2 ranges (ADR 0004).
 
-  states        : nama CTE berisi satu baris per (natural_key, changed_at) dengan atribut saat itu
-  natural_key   : kolom kunci natural
-  tracked       : atribut yang riwayatnya dicatat; perubahan atribut lain tidak membuat versi baru
-  changed_at    : waktu state mulai berlaku
+  states        : name of a CTE holding one row per (natural_key, changed_at) with the attributes at that time
+  natural_key   : natural key column
+  tracked       : attributes whose history is kept; changes to other attributes do not create a new version
+  changed_at    : time the state takes effect
 
-  State berurutan dengan atribut yang sama dipadatkan menjadi satu versi, supaya
-  perubahan kolom yang tidak dilacak (mis. nomor telepon) tidak membuat versi palsu.
-  Hasil: kolom states + valid_from, valid_to (versi terakhir = var scd_end_of_time), is_current.
+  Consecutive states with the same attributes are collapsed into one version, so a
+  change to an untracked column (e.g. phone number) does not create a false version.
+  Result: the states columns + valid_from, valid_to (last version = var scd_end_of_time), is_current.
 #}
 {% macro scd2_ranges(states, natural_key, tracked, changed_at='changed_at') -%}
     select
@@ -38,8 +38,8 @@
 
 
 {#
-  Waktu mulai berlakunya sebuah versi di staging: versi pertama berlaku sejak baris
-  dibuat (created_at), versi berikutnya sejak diubah (updated_at).
+  Time a version takes effect in staging: the first version applies from when the row
+  was created (created_at), later versions from when they were changed (updated_at).
 #}
 {% macro effective_from(alias) -%}
     case when {{ alias }}.version_no = 1 then {{ alias }}.created_at else {{ alias }}.updated_at end

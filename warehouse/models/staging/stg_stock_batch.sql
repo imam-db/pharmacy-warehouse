@@ -1,5 +1,5 @@
--- Stok per cabang per batch (state; riwayat ada di versi raw).
--- Satu baris per versi (kunci, updated_at); is_latest = state terbaru.
+-- Stock per branch per batch (state; history is in the raw versions).
+-- One row per version (key, updated_at); is_latest = latest state.
 with versions as (
     {{ raw_versions('stock_batch', 'stock_batch_id') }}
 )

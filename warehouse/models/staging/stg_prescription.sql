@@ -1,5 +1,5 @@
--- Resep dokter yang ditebus.
--- Satu baris per versi (kunci, updated_at); is_latest = state terbaru.
+-- Redeemed doctor prescriptions.
+-- One row per version (key, updated_at); is_latest = latest state.
 with versions as (
     {{ raw_versions('prescription', 'prescription_id') }}
 )

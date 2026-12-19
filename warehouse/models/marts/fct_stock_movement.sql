@@ -1,5 +1,5 @@
--- Fakta transaksi pergerakan stok. Grain: satu pergerakan stok (penerimaan, penjualan,
--- pengembalian karena void, transfer keluar/masuk, penyesuaian) untuk satu batch di satu cabang.
+-- Transaction fact of stock movements. Grain: one stock movement (receipt, sale,
+-- return due to void, transfer out/in, adjustment) for one batch at one branch.
 
 with movement as (
     select

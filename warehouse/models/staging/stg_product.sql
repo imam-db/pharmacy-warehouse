@@ -1,5 +1,5 @@
--- Produk (nama generik); category_id bisa berubah.
--- Satu baris per versi (kunci, updated_at); is_latest = state terbaru.
+-- Products (generic names); category_id can change.
+-- One row per version (key, updated_at); is_latest = latest state.
 with versions as (
     {{ raw_versions('product', 'product_id') }}
 )

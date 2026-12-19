@@ -2,7 +2,7 @@ version: 2
 
 models:
   - name: stg_city
-    description: "Kota dan provinsi. Semua versi dari raw, tanpa duplikat."
+    description: "Cities and provinces. All versions from raw, without duplicates."
     data_tests:
       - unique_combination:
           arguments:
@@ -15,7 +15,7 @@ models:
               config:
                 where: is_latest
   - name: stg_branch
-    description: "Cabang apotek dan gudang pusat. Semua versi dari raw, tanpa duplikat."
+    description: "Pharmacy branches and the central warehouse. All versions from raw, without duplicates."
     data_tests:
       - unique_combination:
           arguments:
@@ -41,7 +41,7 @@ models:
               config:
                 where: is_latest
   - name: stg_employee
-    description: "Karyawan; branch_id berubah saat mutasi. Semua versi dari raw, tanpa duplikat."
+    description: "Employees; branch_id changes on transfer. All versions from raw, without duplicates."
     data_tests:
       - unique_combination:
           arguments:
@@ -67,7 +67,7 @@ models:
               arguments:
                 values: ["pharmacist", "assistant_pharmacist", "cashier", "warehouse_staff"]
   - name: stg_product_category
-    description: "Kategori terapi produk. Semua versi dari raw, tanpa duplikat."
+    description: "Therapeutic product categories. All versions from raw, without duplicates."
     data_tests:
       - unique_combination:
           arguments:
@@ -80,7 +80,7 @@ models:
               config:
                 where: is_latest
   - name: stg_product
-    description: "Produk (nama generik); category_id bisa berubah. Semua versi dari raw, tanpa duplikat."
+    description: "Products (generic names); category_id can change. All versions from raw, without duplicates."
     data_tests:
       - unique_combination:
           arguments:
@@ -106,7 +106,7 @@ models:
               arguments:
                 values: ["bebas", "bebas_terbatas", "keras", "psikotropika", "narkotika"]
   - name: stg_product_price
-    description: "Riwayat harga jual; valid_to NULL = harga aktif. Semua versi dari raw, tanpa duplikat."
+    description: "Selling price history; valid_to NULL = active price. All versions from raw, without duplicates."
     data_tests:
       - unique_combination:
           arguments:
@@ -127,7 +127,7 @@ models:
               config:
                 where: is_latest
   - name: stg_supplier
-    description: "Supplier (PBF). Semua versi dari raw, tanpa duplikat."
+    description: "Suppliers (PBF). All versions from raw, without duplicates."
     data_tests:
       - unique_combination:
           arguments:
@@ -140,7 +140,7 @@ models:
               config:
                 where: is_latest
   - name: stg_member
-    description: "Member; kota dan tier bisa berubah, soft delete lewat deleted_at. Semua versi dari raw, tanpa duplikat."
+    description: "Members; city and tier can change, soft delete via deleted_at. All versions from raw, without duplicates."
     data_tests:
       - unique_combination:
           arguments:
@@ -166,7 +166,7 @@ models:
               arguments:
                 values: ["basic", "silver", "gold"]
   - name: stg_purchase_order
-    description: "Purchase order ke supplier. Semua versi dari raw, tanpa duplikat."
+    description: "Purchase orders to suppliers. All versions from raw, without duplicates."
     data_tests:
       - unique_combination:
           arguments:
@@ -184,7 +184,7 @@ models:
               arguments:
                 values: ["draft", "ordered", "partially_received", "received", "paid", "cancelled"]
   - name: stg_purchase_order_line
-    description: "Baris purchase order. Semua versi dari raw, tanpa duplikat."
+    description: "Purchase order lines. All versions from raw, without duplicates."
     data_tests:
       - unique_combination:
           arguments:
@@ -205,7 +205,7 @@ models:
               config:
                 where: is_latest
   - name: stg_batch
-    description: "Lot dari supplier: nomor batch, kedaluwarsa, biaya per unit. Semua versi dari raw, tanpa duplikat."
+    description: "Lot from a supplier: batch number, expiry, cost per unit. All versions from raw, without duplicates."
     data_tests:
       - unique_combination:
           arguments:
@@ -226,7 +226,7 @@ models:
               config:
                 where: is_latest
   - name: stg_goods_receipt
-    description: "Penerimaan barang dari supplier. Semua versi dari raw, tanpa duplikat."
+    description: "Goods received from suppliers. All versions from raw, without duplicates."
     data_tests:
       - unique_combination:
           arguments:
@@ -239,7 +239,7 @@ models:
               config:
                 where: is_latest
   - name: stg_goods_receipt_line
-    description: "Baris penerimaan barang; setiap baris membawa satu batch. Semua versi dari raw, tanpa duplikat."
+    description: "Goods receipt lines; each line carries one batch. All versions from raw, without duplicates."
     data_tests:
       - unique_combination:
           arguments:
@@ -260,7 +260,7 @@ models:
               config:
                 where: is_latest
   - name: stg_stock_batch
-    description: "Stok per cabang per batch (state; riwayat ada di versi raw). Semua versi dari raw, tanpa duplikat."
+    description: "Stock per branch per batch (state; history is in the raw versions). All versions from raw, without duplicates."
     data_tests:
       - unique_combination:
           arguments:
@@ -281,7 +281,7 @@ models:
               config:
                 where: is_latest
   - name: stg_stock_transfer
-    description: "Transfer stok dari gudang ke cabang. Semua versi dari raw, tanpa duplikat."
+    description: "Stock transfers from the warehouse to branches. All versions from raw, without duplicates."
     data_tests:
       - unique_combination:
           arguments:
@@ -299,7 +299,7 @@ models:
               arguments:
                 values: ["in_transit", "received", "cancelled"]
   - name: stg_stock_transfer_line
-    description: "Baris transfer stok per batch. Semua versi dari raw, tanpa duplikat."
+    description: "Stock transfer lines per batch. All versions from raw, without duplicates."
     data_tests:
       - unique_combination:
           arguments:
@@ -312,7 +312,7 @@ models:
               config:
                 where: is_latest
   - name: stg_stock_adjustment
-    description: "Penyesuaian stok: rusak, hilang, kedaluwarsa, stock opname. Semua versi dari raw, tanpa duplikat."
+    description: "Stock adjustments: damaged, lost, expired, stock count. All versions from raw, without duplicates."
     data_tests:
       - unique_combination:
           arguments:
@@ -330,7 +330,7 @@ models:
               arguments:
                 values: ["damaged", "lost", "expired", "opname"]
   - name: stg_prescription
-    description: "Resep dokter yang ditebus. Semua versi dari raw, tanpa duplikat."
+    description: "Redeemed doctor prescriptions. All versions from raw, without duplicates."
     data_tests:
       - unique_combination:
           arguments:
@@ -343,7 +343,7 @@ models:
               config:
                 where: is_latest
   - name: stg_sale
-    description: "Transaksi kasir; synced_at > sold_at untuk kasir yang sempat offline. Semua versi dari raw, tanpa duplikat."
+    description: "Cashier sales; synced_at > sold_at for cashiers that went offline. All versions from raw, without duplicates."
     data_tests:
       - unique_combination:
           arguments:
@@ -369,7 +369,7 @@ models:
               arguments:
                 values: ["completed", "voided"]
   - name: stg_sale_line
-    description: "Baris transaksi; produk diturunkan dari batch. Semua versi dari raw, tanpa duplikat."
+    description: "Sale lines; the product is derived from the batch. All versions from raw, without duplicates."
     data_tests:
       - unique_combination:
           arguments:
@@ -398,7 +398,7 @@ models:
               config:
                 where: is_latest
   - name: stg_payment
-    description: "Pembayaran; satu transaksi bisa dibayar dengan lebih dari satu metode. Semua versi dari raw, tanpa duplikat."
+    description: "Payments; one sale can be paid with more than one method. All versions from raw, without duplicates."
     data_tests:
       - unique_combination:
           arguments:

@@ -1,5 +1,5 @@
--- Dimensi karyawan, SCD Type 2 (cabang penempatan dan peran). Nama memakai nilai terbaru.
--- Baris employee_id = -1 untuk pergerakan tanpa petugas tercatat.
+-- Employee dimension, SCD Type 2 (assigned branch and role). The name uses the latest value.
+-- Row employee_id = -1 is for movements without a recorded employee.
 
 select
     {{ version_key('v.employee_id', 'v.valid_from') }} as employee_key,
@@ -19,7 +19,7 @@ inner join {{ ref('stg_employee') }} as e
 
 union all
 
--- Baris khusus untuk pergerakan tanpa petugas tercatat (mis. transfer antar cabang).
+-- Special row for movements without a recorded employee (e.g. transfers between branches).
 select
     '-1', -1, 'Tidak tercatat', null, null, null, null, false,
     cast('1900-01-01 00:00:00+00' as timestamptz),

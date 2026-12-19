@@ -1,7 +1,7 @@
--- Segmentasi RFM member per 31 Desember 2025, dibandingkan dengan tier member
--- Recency = hari sejak belanja terakhir, Frequency = jumlah transaksi, Monetary = belanja bersih setahun.
--- Skor 1–5 per dimensi dengan ntile (5 = terbaik); member_id memecah nilai seri supaya hasil deterministik.
--- Segmen memakai aturan sederhana di bawah.
+-- RFM segmentation of members as of 31 December 2025, compared with member tier
+-- Recency = days since last purchase, Frequency = number of sales, Monetary = net spend over the year.
+-- Score 1–5 per dimension with ntile (5 = best); member_id breaks ties so the result is deterministic.
+-- Segments use the simple rules below.
 with per_member as (
     select
         m.member_id,
@@ -51,7 +51,7 @@ from segmented
 group by all
 order by segmen;
 
--- Tier member vs skor RFM: apakah tier (berbasis akumulasi belanja) mencerminkan nilai member saat ini?
+-- Member tier vs RFM score: does the tier (based on accumulated spend) reflect the member's current value?
 with per_member as (
     select
         m.member_id,

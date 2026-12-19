@@ -1,32 +1,32 @@
 # Star schema (`marts`)
 
-Sumber kebenaran: model dbt di [`warehouse/models/marts/`](../warehouse/models/marts/) beserta deskripsi kolomnya di `_dimensions.yml` dan `_facts.yml`. Konvensi kunci dan rentang waktu: [ADR 0005](adr/0005-konvensi-kunci-dan-rentang-dimensi.md).
+Source of truth: the dbt models in [`warehouse/models/marts/`](../warehouse/models/marts/) and their column descriptions in `_dimensions.yml` and `_facts.yml`. Key and time-range conventions: [ADR 0005](adr/0005-key-and-dimension-range-conventions.md).
 
-## Alur data
+## Data flow
 
 ```mermaid
 flowchart LR
-    sim["Simulator<br/>jam simulasi, seed"] --> oltp[("Postgres OLTP<br/>21 tabel 3NF")]
-    oltp -- "extract harian<br/>watermark updated_at" --> raw[("DuckDB raw<br/>append-only, semua versi")]
-    raw --> stg["staging<br/>versi + is_latest"]
-    stg --> int["intermediate<br/>versi SCD2, ledger stok"]
-    int --> marts["marts<br/>8 dimensi, 4 fakta"]
+    sim["Simulator<br/>simulated clock, seed"] --> oltp[("Postgres OLTP<br/>21 3NF tables")]
+    oltp -- "daily extract<br/>updated_at watermark" --> raw[("DuckDB raw<br/>append-only, all versions")]
+    raw --> stg["staging<br/>versions + is_latest"]
+    stg --> int["intermediate<br/>SCD2 versions, stock ledger"]
+    int --> marts["marts<br/>8 dimensions, 4 facts"]
     stg --> marts
-    marts --> ana["analysis/<br/>10 pertanyaan"]
+    marts --> ana["analysis/<br/>10 questions"]
     marts --> docs["dbt docs<br/>GitHub Pages"]
 ```
 
-## Fakta dan dimensinya
+## Facts and their dimensions
 
-Setiap fakta dijoin ke dimensi lewat surrogate key. Dimensi SCD2 (produk, member, karyawan) dipilih berdasarkan waktu kejadian, jadi satu produk bisa muncul dengan beberapa `product_key` di fakta yang berbeda waktunya.
+Every fact is joined to dimensions through surrogate keys. SCD2 dimensions (product, member, employee) are chosen by event time, so one product can appear with several `product_key` values in facts from different times.
 
 ```mermaid
 erDiagram
     fct_sales_line }o--|| dim_date : "date_key"
     fct_sales_line }o--|| dim_branch : "branch_key"
-    fct_sales_line }o--|| dim_product : "product_key (versi saat jual)"
-    fct_sales_line }o--|| dim_member : "member_key (versi, -1 = non-member)"
-    fct_sales_line }o--|| dim_employee : "cashier_key (versi)"
+    fct_sales_line }o--|| dim_product : "product_key (version at time of sale)"
+    fct_sales_line }o--|| dim_member : "member_key (version, -1 = non-member)"
+    fct_sales_line }o--|| dim_employee : "cashier_key (version)"
     fct_sales_line }o--|| dim_batch : "batch_key"
     fct_sales_line }o--|| dim_sale_profile : "sale_profile_key"
 
@@ -35,7 +35,7 @@ erDiagram
     fct_stock_movement }o--|| dim_product : "product_key"
     fct_stock_movement }o--|| dim_batch : "batch_key"
     fct_stock_movement }o--|| dim_supplier : "supplier_key"
-    fct_stock_movement }o--|| dim_employee : "employee_key (-1 = tidak tercatat)"
+    fct_stock_movement }o--|| dim_employee : "employee_key (-1 = not recorded)"
 
     fct_stock_daily }o--|| dim_date : "date_key"
     fct_stock_daily }o--|| dim_branch : "branch_key"
@@ -43,7 +43,7 @@ erDiagram
     fct_stock_daily }o--|| dim_batch : "batch_key"
     fct_stock_daily }o--|| dim_supplier : "supplier_key"
 
-    fct_purchase_order_line }o--|| dim_date : "ordered / received / paid (-1 = belum)"
+    fct_purchase_order_line }o--|| dim_date : "ordered / received / paid (-1 = not yet)"
     fct_purchase_order_line }o--|| dim_branch : "branch_key"
     fct_purchase_order_line }o--|| dim_product : "product_key"
     fct_purchase_order_line }o--|| dim_supplier : "supplier_key"
@@ -59,7 +59,7 @@ erDiagram
     fct_stock_movement {
         varchar movement_id PK
         varchar movement_type
-        int qty "bertanda: + masuk, - keluar"
+        int qty "signed: + in, - out"
         decimal stock_value
     }
     fct_stock_daily {
@@ -84,7 +84,7 @@ erDiagram
         varchar category_name
         decimal unit_price
         timestamptz valid_from
-        timestamptz valid_to "9999-12-31 bila aktif"
+        timestamptz valid_to "9999-12-31 if current"
         boolean is_current
     }
     dim_member {
@@ -105,7 +105,7 @@ erDiagram
         timestamptz valid_to
     }
     dim_date {
-        int date_key PK "yyyymmdd, -1 = belum terjadi"
+        int date_key PK "yyyymmdd, -1 = has not happened"
         date date_day
         boolean is_public_holiday
         boolean is_rainy_season
@@ -137,11 +137,11 @@ erDiagram
 
 ## Grain
 
-| Fakta | Jenis | Satu baris = | Dibangun dari |
+| Fact | Kind | One row = | Built from |
 | --- | --- | --- | --- |
-| `fct_sales_line` | transaction, incremental | satu item di satu transaksi kasir | versi terbaru `sale_line` + `sale` |
-| `fct_stock_movement` | transaction | satu pergerakan stok satu batch di satu cabang | ledger `int_stock_movements` (terima, jual, void, transfer, penyesuaian) |
-| `fct_stock_daily` | periodic snapshot | satu batch di satu cabang di akhir satu hari | riwayat versi `stock_batch` di raw |
-| `fct_purchase_order_line` | accumulating snapshot | satu baris purchase order | PO + penerimaan barang |
+| `fct_sales_line` | transaction, incremental | one item in one till transaction | latest version of `sale_line` + `sale` |
+| `fct_stock_movement` | transaction | one stock movement of one batch at one branch | the `int_stock_movements` ledger (receipt, sale, void, transfer, adjustment) |
+| `fct_stock_daily` | periodic snapshot | one batch at one branch at the end of one day | version history of `stock_batch` in raw |
+| `fct_purchase_order_line` | accumulating snapshot | one purchase order line | PO + goods receipts |
 
-Bus matrix dan rincian implementasinya ada di [spesifikasi §7](specs/pharmacy-warehouse.md#7-warehouse-dbt).
+The bus matrix and implementation details are in [spec §7](specs/pharmacy-warehouse.md#7-warehouse-dbt).

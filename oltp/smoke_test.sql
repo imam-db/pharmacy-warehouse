@@ -1,32 +1,32 @@
--- Smoke test skema OLTP: data minimal yang valid harus masuk, dan constraint
--- penting harus menolak data yang salah. Semua dijalankan dalam satu transaksi
--- lalu di-ROLLBACK, jadi aman dijalankan di database mana pun yang sudah punya skema.
+-- OLTP schema smoke test: minimal valid data must go in, and the important
+-- constraints must reject bad data. Everything runs in one transaction that is
+-- then ROLLED BACK, so it is safe to run on any database that already has the schema.
 --   psql -v ON_ERROR_STOP=1 -f oltp/smoke_test.sql
 
 BEGIN;
 SET search_path TO pharmacy;
 
--- Membuat fungsi bantu sementara (pg_temp) untuk memastikan sebuah statement ditolak.
+-- Creates a temporary helper function (pg_temp) to make sure a statement is rejected.
 CREATE FUNCTION pg_temp.expect_error(stmt text, label text) RETURNS void
 LANGUAGE plpgsql AS $$
 BEGIN
     EXECUTE stmt;
-    RAISE EXCEPTION 'GAGAL: % seharusnya ditolak', label;
+    RAISE EXCEPTION 'FAILED: % should have been rejected', label;
 EXCEPTION
     WHEN check_violation OR unique_violation OR foreign_key_violation OR not_null_violation THEN
-        RAISE NOTICE 'ok: % ditolak (%)', label, SQLSTATE;
+        RAISE NOTICE 'ok: % rejected (%)', label, SQLSTATE;
 END;
 $$;
 
--- --- Data valid -------------------------------------------------------------
+-- --- Valid data -------------------------------------------------------------
 INSERT INTO city (city_id, name, province, created_at, updated_at)
 VALUES (1, 'Bandung', 'Jawa Barat', '2025-01-01', '2025-01-01');
 
 INSERT INTO branch (branch_id, code, name, branch_type, city_id, address, opened_on, created_at, updated_at)
-VALUES (1, 'BDG-01', 'Apotek Sehat Bersama Dago', 'store', 1, 'Jl. Contoh 1', '2020-01-01', '2025-01-01', '2025-01-01');
+VALUES (1, 'BDG-01', 'Apotek Sehat Bersama Dago', 'store', 1, 'Jl. Example 1', '2020-01-01', '2025-01-01', '2025-01-01');
 
 INSERT INTO employee (employee_id, branch_id, full_name, role, license_no, hired_on, created_at, updated_at)
-VALUES (1, 1, 'Apoteker Contoh', 'pharmacist', 'SIPA-0001', '2020-01-01', '2025-01-01', '2025-01-01');
+VALUES (1, 1, 'Example Pharmacist', 'pharmacist', 'SIPA-0001', '2020-01-01', '2025-01-01', '2025-01-01');
 
 INSERT INTO product_category (category_id, name, created_at, updated_at)
 VALUES (1, 'Analgesik', '2025-01-01', '2025-01-01'), (2, 'Antibiotik', '2025-01-01', '2025-01-01');
@@ -40,7 +40,7 @@ INSERT INTO product_price (product_id, unit_price, valid_from, created_at, updat
 VALUES (1, 5000, '2025-01-01', '2025-01-01', '2025-01-01');
 
 INSERT INTO supplier (supplier_id, code, name, city_id, license_no, typical_lead_days, created_at, updated_at)
-VALUES (1, 'SUP-01', 'PBF Contoh', 1, 'PBF-0001', 3, '2025-01-01', '2025-01-01');
+VALUES (1, 'SUP-01', 'Example PBF', 1, 'PBF-0001', 3, '2025-01-01', '2025-01-01');
 
 INSERT INTO batch (batch_id, product_id, supplier_id, batch_no, expiry_date, unit_cost, created_at, updated_at)
 VALUES (1, 1, 1, 'B001', '2027-01-01', 3500, '2025-01-01', '2025-01-01');
@@ -57,51 +57,51 @@ VALUES (1, 1, 1, 2, 5000, '2025-01-02 10:00+07', '2025-01-03 09:00+07');
 INSERT INTO payment (sale_id, method, amount, paid_at, created_at, updated_at)
 VALUES (1, 'qris', 10000, '2025-01-02 10:00+07', '2025-01-02 10:00+07', '2025-01-03 09:00+07');
 
--- --- Constraint yang harus menolak ---------------------------------------------
+-- --- Constraints that must reject ---------------------------------------------
 SELECT pg_temp.expect_error($$
   INSERT INTO product (sku, name, category_id, drug_class, requires_prescription, dosage_form, sales_unit, reorder_point, reorder_qty, created_at, updated_at)
-  VALUES ('PRD-X1', 'Obat keras tanpa resep', 2, 'keras', false, 'tablet', 'strip', 1, 1, now(), now())
-$$, 'obat keras dengan requires_prescription = false');
+  VALUES ('PRD-X1', 'Prescription drug without prescription', 2, 'keras', false, 'tablet', 'strip', 1, 1, now(), now())
+$$, 'prescription drug with requires_prescription = false');
 
 SELECT pg_temp.expect_error($$
   INSERT INTO product_price (product_id, unit_price, valid_from, created_at, updated_at)
   VALUES (1, 5500, '2025-02-01', now(), now())
-$$, 'dua harga aktif untuk satu produk');
+$$, 'two active prices for one product');
 
 SELECT pg_temp.expect_error($$
   UPDATE stock_batch SET qty_on_hand = -1 WHERE batch_id = 1
-$$, 'stok negatif');
+$$, 'negative stock');
 
 SELECT pg_temp.expect_error($$
   INSERT INTO sale (sale_no, branch_id, cashier_id, status, sold_at, synced_at, created_at, updated_at)
   VALUES ('S-X1', 1, 1, 'completed', '2025-01-02 10:00+07', '2025-01-02 09:00+07', now(), now())
-$$, 'synced_at sebelum sold_at');
+$$, 'synced_at before sold_at');
 
 SELECT pg_temp.expect_error($$
   INSERT INTO sale (sale_no, branch_id, cashier_id, status, sold_at, synced_at, created_at, updated_at)
   VALUES ('S-X2', 1, 1, 'voided', '2025-01-02 10:00+07', '2025-01-02 10:00+07', now(), now())
-$$, 'sale voided tanpa voided_at');
+$$, 'voided sale without voided_at');
 
 SELECT pg_temp.expect_error($$
   INSERT INTO stock_adjustment (branch_id, batch_id, qty_delta, reason, adjusted_at, employee_id, created_at, updated_at)
   VALUES (1, 1, 5, 'damaged', now(), 1, now(), now())
-$$, 'adjustment rusak yang menambah stok');
+$$, 'damage adjustment that adds stock');
 
 SELECT pg_temp.expect_error($$
   INSERT INTO employee (branch_id, full_name, role, hired_on, created_at, updated_at)
-  VALUES (1, 'Apoteker tanpa SIPA', 'pharmacist', '2024-01-01', now(), now())
-$$, 'apoteker tanpa nomor SIPA');
+  VALUES (1, 'Pharmacist without SIPA', 'pharmacist', '2024-01-01', now(), now())
+$$, 'pharmacist without SIPA number');
 
 SELECT pg_temp.expect_error($$
   INSERT INTO sale_line (sale_id, line_no, batch_id, qty, unit_price, discount_amount, created_at, updated_at)
   VALUES (1, 2, 1, 1, 5000, 6000, now(), now())
-$$, 'diskon melebihi nilai baris');
+$$, 'discount above the line value');
 
 SELECT pg_temp.expect_error($$
   INSERT INTO stock_transfer (transfer_no, from_branch_id, to_branch_id, status, shipped_at, created_at, updated_at)
   VALUES ('T-X1', 1, 1, 'in_transit', now(), now(), now())
-$$, 'transfer ke cabang yang sama');
+$$, 'transfer to the same branch');
 
-DO $$ BEGIN RAISE NOTICE 'Smoke test skema OLTP: semua lulus'; END $$;
+DO $$ BEGIN RAISE NOTICE 'OLTP schema smoke test: all passed'; END $$;
 
 ROLLBACK;

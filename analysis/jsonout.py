@@ -1,7 +1,7 @@
-"""Tulis hasil analisis sebagai JSON kontrak situs v1 (lihat vvizh-warehouse ADR 0002).
+"""Write the analysis results as site contract v1 JSON (see vvizh-warehouse ADR 0002).
 
-Nilai disimpan mentah, tanpa format tampilan. Keluarannya deterministik: kunci terurut, tanpa waktu jam dinding,
-satu baris data per baris teks supaya diff di git mudah dibaca.
+Values are stored raw, without display formatting. The output is deterministic: sorted keys, no wall-clock time,
+one data row per text line so git diffs are easy to read.
 """
 
 from __future__ import annotations
@@ -15,11 +15,11 @@ from pathlib import Path
 SCHEMA_VERSION = "1.0"
 ROOT = Path(__file__).resolve().parents[1]
 EXPORT = ROOT / "export"
-FLOAT_DIGITS = 6  # cukup untuk tampilan; membuang derau penjumlahan paralel di digit terakhir
+FLOAT_DIGITS = 6  # enough for display; drops parallel-summation noise in the last digit
 
 
 def jsonable(value: object) -> object:
-    """Ubah nilai DuckDB/psycopg menjadi nilai JSON mentah."""
+    """Turn a DuckDB/psycopg value into a raw JSON value."""
     if value is None or isinstance(value, (bool, str)):
         return value
     if isinstance(value, int):
@@ -51,7 +51,7 @@ def result(analysis_id: str, slug: str, sql_path: str, tables: list[dict]) -> di
 
 
 def dumps(obj: object, indent: int = 0) -> str:
-    """JSON berindentasi; list dan objek yang hanya berisi skalar (mis. satu baris data) dicetak dalam satu baris."""
+    """Indented JSON; lists and objects holding only scalars (e.g. one data row) are printed on one line."""
     pad, inner = "  " * indent, "  " * (indent + 1)
     if isinstance(obj, dict):
         if all(not isinstance(v, (dict, list)) for v in obj.values()):

@@ -1,6 +1,6 @@
--- Bukti SCD2 bekerja: harga yang dibayar di setiap baris penjualan harus sama dengan harga
--- di versi dim_product yang dipilih untuk transaksi itu. Bila join versi salah (mis. memakai
--- versi terbaru), penjualan sebelum kenaikan harga akan gagal di sini.
+-- Proof that SCD2 works: the price paid on every sale line must equal the price
+-- in the dim_product version chosen for that sale. If the version join is wrong (e.g. it uses the
+-- latest version), sales before a price increase will fail here.
 
 select
     f.sale_line_id,

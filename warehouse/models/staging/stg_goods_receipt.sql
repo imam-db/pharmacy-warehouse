@@ -1,5 +1,5 @@
--- Penerimaan barang dari supplier.
--- Satu baris per versi (kunci, updated_at); is_latest = state terbaru.
+-- Goods received from suppliers.
+-- One row per version (key, updated_at); is_latest = latest state.
 with versions as (
     {{ raw_versions('goods_receipt', 'receipt_id') }}
 )

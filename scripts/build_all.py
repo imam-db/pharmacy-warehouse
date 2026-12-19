@@ -1,13 +1,13 @@
-"""Bangun semuanya dari nol dengan satu perintah: simulasi + extract harian, dbt build, analisis, ekspor situs.
+"""Build everything from scratch with one command: simulation + daily extract, dbt build, analysis, site export.
 
-Butuh Postgres OLTP yang sudah berjalan (`docker compose up -d`, atau PHARMACY_OLTP_DSN ke Postgres 16+).
-OLTP dan file DuckDB dikosongkan dulu. Jalankan dari root repo:
+Needs a running OLTP Postgres (`docker compose up -d`, or PHARMACY_OLTP_DSN pointing at Postgres 16+).
+The OLTP and the DuckDB file are emptied first. Run from the repo root:
 
-    uv run python scripts/build_all.py              # setahun penuh (±7 menit)
-    uv run python scripts/build_all.py --days 60    # versi cepat, seperti CI
+    uv run python scripts/build_all.py              # a full year (~7 minutes)
+    uv run python scripts/build_all.py --days 60    # quick version, as in CI
 
-Seed yang sama menghasilkan warehouse yang identik; `--fingerprint` mencetak sidik jari isi semua
-tabel marts untuk membuktikannya.
+The same seed produces an identical warehouse; `--fingerprint` prints a fingerprint of the contents
+of all marts tables to prove it.
 """
 
 from __future__ import annotations
@@ -28,13 +28,13 @@ DBT_ARGS = ["--project-dir", "warehouse", "--profiles-dir", "warehouse"]
 def run(*cmd: str) -> None:
     print(f"\n$ {' '.join(cmd)}", flush=True)
     if subprocess.run(list(cmd)).returncode != 0:
-        sys.exit(f"Gagal: {' '.join(cmd)}")
+        sys.exit(f"Failed: {' '.join(cmd)}")
 
 
 def fingerprint() -> str:
-    """Hash isi semua tabel marts, tidak bergantung urutan baris.
+    """Hash the contents of all marts tables, independent of row order.
 
-    Kolom teknis waktu extract (source_extracted_at) dikecualikan karena berisi waktu dinding.
+    The technical extract-time column (source_extracted_at) is excluded because it holds wall-clock time.
     """
     digest = hashlib.sha256()
     with duckdb.connect(DUCKDB_PATH, read_only=True) as con:
@@ -50,7 +50,7 @@ def fingerprint() -> str:
             rows, total = con.sql(
                 f"select count(*), coalesce(sum(hash(({', '.join(cols)}))), 0) from marts.{table}"
             ).fetchall()[0]
-            print(f"  {table:<28} {rows:>9,} baris")
+            print(f"  {table:<28} {rows:>9,} rows")
             digest.update(f"{table}:{rows}:{total};".encode())
     return digest.hexdigest()[:16]
 
@@ -59,8 +59,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--days", type=int, default=365)
     parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--skip-analysis", action="store_true", help="lewati analisis dan ekspor situs")
-    parser.add_argument("--fingerprint", action="store_true", help="cetak sidik jari isi marts di akhir")
+    parser.add_argument("--skip-analysis", action="store_true", help="skip the analysis and the site export")
+    parser.add_argument("--fingerprint", action="store_true", help="print a fingerprint of the marts contents at the end")
     args = parser.parse_args()
 
     python = sys.executable
@@ -69,11 +69,11 @@ def main() -> None:
     run(shutil.which("dbt") or "dbt", "build", *DBT_ARGS)
     if not args.skip_analysis:
         run(python, "analysis/run.py")
-        run(python, "analysis/10_oltp_vs_star/compare.py")  # OLTP yang sama baru saja diisi simulasi di atas
+        run(python, "analysis/10_oltp_vs_star/compare.py")  # the same OLTP was just filled by the simulation above
         run(python, "scripts/export_site.py", "--seed", str(args.seed))
     if args.fingerprint:
-        print("\nIsi marts:")
-        print(f"sidik jari: {fingerprint()}")
+        print("\nMarts contents:")
+        print(f"fingerprint: {fingerprint()}")
 
 
 if __name__ == "__main__":

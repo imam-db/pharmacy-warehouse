@@ -14,9 +14,9 @@
         ["baris_sql", 15, 13],
         ["join", 6, 4],
         ["baris_hasil", 1248, 1216],
-        ["waktu_median_5x_ms", 1181, 50]
+        ["waktu_median_5x_ms", 964, 34]
       ],
-      "title": "Bentuk query dan waktu eksekusi"
+      "title": "Query shape and execution time"
     },
     {
       "columns": [
@@ -27,7 +27,7 @@
       "rows": [
         [7919080365, 7919080365, 0]
       ],
-      "title": "Total penjualan bersih"
+      "title": "Total net sales"
     },
     {
       "columns": [
@@ -37,10 +37,10 @@
         {"name": "selisih", "type": "DECIMAL"}
       ],
       "rows": [
-        ["Vitamin & Suplemen", 2082548040, 2559466630, 476918590],
-        ["Imunomodulator", 1169478300, 692559710, -476918590]
+        ["Imunomodulator", 1169478300, 692559710, -476918590],
+        ["Vitamin & Suplemen", 2082548040, 2559466630, 476918590]
       ],
-      "title": "Kategori dengan selisih (kategori saat ini vs kategori saat transaksi)"
+      "title": "Categories that differ (current category vs category at transaction time)"
     }
   ]
 }

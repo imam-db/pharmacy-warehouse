@@ -1,7 +1,7 @@
--- Rekonsiliasi penjualan per hari dan per cabang: jumlah baris, qty, dan net di fakta harus
--- sama dengan versi terbaru sale_line + sale di staging (yang sendiri sudah diuji sama
--- dengan OLTP oleh tests/test_extract.py). Menangkap baris yang hilang atau ganda,
--- terutama setelah build incremental.
+-- Sales reconciliation per day and per branch: row count, qty, and net in the fact must
+-- equal the latest version of sale_line + sale in staging (which is itself tested to equal
+-- the OLTP by tests/test_extract.py). Catches missing or duplicated rows,
+-- especially after an incremental build.
 
 with fact as (
     select

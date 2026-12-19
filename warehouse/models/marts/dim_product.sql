@@ -1,5 +1,5 @@
--- Dimensi produk, SCD Type 2: versi baru saat harga, kategori, atau atribut obat berubah.
--- Fakta merujuk versi yang berlaku saat transaksi terjadi (bukan versi terbaru).
+-- Product dimension, SCD Type 2: a new version when price, category, or drug attributes change.
+-- Facts reference the version in effect when the transaction happened (not the latest version).
 
 select
     {{ version_key('product_id', 'valid_from') }} as product_key,

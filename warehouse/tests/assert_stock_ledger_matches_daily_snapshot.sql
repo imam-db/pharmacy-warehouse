@@ -1,7 +1,7 @@
--- Rekonsiliasi dua sumber independen: jumlah kumulatif ledger pergerakan stok sampai akhir
--- setiap hari harus sama dengan snapshot stok harian, untuk setiap cabang × batch × hari.
--- fct_stock_movement dibangun dari baris transaksi; fct_stock_daily dari riwayat state
--- stock_batch. Bila keduanya cocok, ledger dan snapshot sama-sama lengkap.
+-- Reconciliation of two independent sources: the cumulative sum of the stock movement ledger up to the end of
+-- each day must equal the daily stock snapshot, for every branch × batch × day.
+-- fct_stock_movement is built from transaction rows; fct_stock_daily from the state history of
+-- stock_batch. If the two match, the ledger and the snapshot are both complete.
 
 with horizon as (
     select

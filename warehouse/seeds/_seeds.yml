@@ -3,8 +3,8 @@ version: 2
 seeds:
   - name: id_public_holidays
     description: >
-      Hari libur nasional Indonesia 2025 menurut SKB 3 Menteri, tanpa cuti bersama.
-      Perluas bila rentang simulasi melewati 2025.
+      Indonesian national public holidays of 2025 per the Joint Decree of 3 Ministers (SKB 3 Menteri),
+      without collective leave days. Extend it if the simulation range goes past 2025.
     config:
       column_types:
         holiday_date: date

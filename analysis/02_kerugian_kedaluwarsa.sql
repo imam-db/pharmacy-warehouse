@@ -1,5 +1,5 @@
--- Kerugian kedaluwarsa per supplier, dibandingkan dengan porsi batch berumur pendek yang dikirimnya
--- Kerugian = penyesuaian stok beralasan 'expired', dinilai dengan harga pokok batch.
+-- Expiry loss per supplier, compared with the share of short-dated batches it shipped
+-- Loss = stock adjustments with reason 'expired', valued at the batch cost.
 with expired as (
     select
         supplier_key,
@@ -45,7 +45,7 @@ inner join received as r using (supplier_key)
 left join loss as l using (supplier_key)
 order by kerugian_per_pembelian_pct desc, supplier asc;
 
--- Peluang sebuah batch berakhir kedaluwarsa: batch umur pendek vs normal saat diterima
+-- Chance that a batch ends up expiring: short-dated vs normal batches at receipt
 with expired_batch as (
     select distinct batch_key
     from marts.fct_stock_movement
@@ -62,7 +62,7 @@ left join expired_batch as eb using (batch_key)
 group by all
 order by umur_pendek_saat_diterima;
 
--- Kerugian kedaluwarsa per kategori dan bentuk sediaan
+-- Expiry loss per category and dosage form
 select
     p.category_name as kategori,
     p.dosage_form as bentuk,

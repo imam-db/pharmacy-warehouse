@@ -1,5 +1,5 @@
--- Kategori terapi produk.
--- Satu baris per versi (kunci, updated_at); is_latest = state terbaru.
+-- Therapeutic product categories.
+-- One row per version (key, updated_at); is_latest = latest state.
 with versions as (
     {{ raw_versions('product_category', 'category_id') }}
 )

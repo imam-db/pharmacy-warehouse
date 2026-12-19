@@ -1,1 +1,1 @@
-"""Extract incremental OLTP → DuckDB raw (lihat docs/specs/pharmacy-warehouse.md §6)."""
+"""Incremental extract OLTP → DuckDB raw (see docs/specs/pharmacy-warehouse.md §6)."""

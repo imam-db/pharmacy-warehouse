@@ -1,5 +1,5 @@
--- Seberapa banyak penjualan masuk telat karena kasir offline, per cabang
--- Telat = disinkron ke server lebih dari 1 jam setelah transaksi (dim_sale_profile.is_late_sync).
+-- How many sales arrive late because the cashier was offline, per branch
+-- Late = synced to the server more than 1 hour after the sale (dim_sale_profile.is_late_sync).
 select
     b.branch_code as cabang,
     count(distinct f.sale_id) as transaksi,
@@ -14,10 +14,10 @@ inner join marts.dim_sale_profile as sp using (sale_profile_key)
 group by all
 order by telat_pct desc, cabang asc;
 
--- Revisi laporan harian: penjualan bersih yang terlihat di laporan pagi berikutnya vs angka final
--- "Laporan pagi" = state yang sudah ter-extract pada run 00:30 WIB sesudah hari itu. Dihitung dari riwayat
--- versi di staging: transaksi offline belum masuk (revisi naik), transaksi yang di-void besoknya masih
--- terhitung (revisi turun). Ini hanya bisa dihitung karena lapisan raw menyimpan setiap versi (ADR 0004).
+-- Daily report revision: net sales visible in the next morning's report vs the final figure
+-- "Morning report" = the state already extracted by the 00:30 WIB run after that day. Computed from the version
+-- history in staging: offline sales have not arrived yet (revision goes up), sales voided the next day are still
+-- counted (revision goes down). This can only be computed because the raw layer keeps every version (ADR 0004).
 with sale_versions as (
     select
         sale_id,
@@ -38,7 +38,7 @@ line_totals as (
 ),
 
 as_of_report as (
-    -- Versi yang terlihat saat laporan pagi dibuat (01:00 WIB keesokan harinya).
+    -- The version visible when the morning report is made (01:00 WIB the next day).
     select
         v.sale_date,
         v.sale_id,
@@ -80,7 +80,7 @@ select
     round(sum(final_net - morning_net) / 1e6, 1) as revisi_bersih_setahun_juta
 from daily;
 
--- Lima hari dengan revisi terbesar
+-- Five days with the largest revision
 with sale_versions as (
     select
         sale_id,

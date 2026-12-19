@@ -1,180 +1,199 @@
 # Changelog
 
-| Tanggal | PR | Perubahan | Spesifikasi / ADR |
+| Date | PR | Change | Spec / ADR |
 | --- | --- | --- | --- |
-| 2026-12-18 | – | Push ke `main` dan pull request kembali memicu CI; catatan "Belum beres" ditutup | – |
-| 2026-12-18 | [#2](https://github.com/imam-db/pharmacy-warehouse/pull/2) | Fase 9: ekspor JSON untuk situs warehouse.vvizh.com (kontrak v1); meta Inggris di model marts | [spesifikasi situs §5](https://github.com/imam-db/vvizh-warehouse/blob/main/docs/specs/warehouse-site.md) |
-| 2026-12-18 | – | `CLAUDE.md`: bagian Struktur diperbarui (bukan rencana lagi; tambah `scripts/`, CI, `docs/`) | – |
-| 2026-12-18 | – | Semua kriteria selesai di spesifikasi §10 terpenuhi: CI lulus di GitHub dan dbt docs ter-deploy | [spesifikasi §10](docs/specs/pharmacy-warehouse.md#10-kriteria-selesai) |
-| 2026-12-18 | – | Repo publik di GitHub; deploy dbt docs juga dari run manual di `main`; badge CI dan link docs di README | [spesifikasi §9](docs/specs/pharmacy-warehouse.md#9-pengujian) |
-| 2026-12-18 | – | Fase 8: README akhir, diagram, satu perintah build, bukti reprodusibel | [spesifikasi §10](docs/specs/pharmacy-warehouse.md#10-kriteria-selesai) |
-| 2026-12-17 | – | Fase 7: CI GitHub Actions, SQLFluff, uji incremental otomatis, deploy dbt docs | [spesifikasi §9](docs/specs/pharmacy-warehouse.md#9-pengujian) |
-| 2026-12-17 | – | Fase 6: 10 analisis bisnis dan perbandingan OLTP vs star schema | [spesifikasi §8](docs/specs/pharmacy-warehouse.md#8-analisis-analysis), [temuan](analysis/README.md) |
-| 2026-12-17 | – | Fase 5: empat tabel fakta dan tes rekonsiliasi | [spesifikasi §7](docs/specs/pharmacy-warehouse.md#7-warehouse-dbt) |
-| 2026-12-17 | – | Fase 4: dbt staging, versi SCD2, dimensi | [spesifikasi §7](docs/specs/pharmacy-warehouse.md#7-warehouse-dbt), [ADR 0005](docs/adr/0005-konvensi-kunci-dan-rentang-dimensi.md) |
-| 2026-12-17 | – | Fase 3: extract incremental OLTP → DuckDB raw | [spesifikasi §6](docs/specs/pharmacy-warehouse.md#6-extract), [ADR 0004](docs/adr/0004-raw-append-only-dan-scd2-dari-raw.md) |
-| 2026-12-17 | – | Fase 2: simulator data apotek + pytest invarian | [spesifikasi §5](docs/specs/pharmacy-warehouse.md#5-simulator), [ADR 0003](docs/adr/0003-data-sintetis-dengan-jam-simulasi.md) |
-| 2026-12-17 | – | Fase 1: skema OLTP Postgres, Docker Compose, smoke test, ERD | [spesifikasi §4](docs/specs/pharmacy-warehouse.md#4-oltp-postgres-skema-pharmacy) |
-| 2026-12-17 | – | Fondasi dokumen proyek | [spesifikasi](docs/specs/pharmacy-warehouse.md), ADR [0001](docs/adr/0001-stack-postgres-duckdb-dbt.md)–[0004](docs/adr/0004-raw-append-only-dan-scd2-dari-raw.md) |
+| 2026-12-19 | – | Repo translated to English: README, CLAUDE.md, CHANGELOG, spec, ADRs, roadmap, ERD, star schema, analysis findings, code comments and messages | [ADR 0006](docs/adr/0006-english-only.md) |
+| 2026-12-18 | – | Pushes to `main` and pull requests trigger CI again; the "Not done yet" note is closed | – |
+| 2026-12-18 | [#2](https://github.com/imam-db/pharmacy-warehouse/pull/2) | Phase 9: JSON export for the warehouse.vvizh.com site (contract v1); English meta on the marts models | [site spec §5](https://github.com/imam-db/vvizh-warehouse/blob/main/docs/specs/warehouse-site.md) |
+| 2026-12-18 | – | `CLAUDE.md`: Structure section updated (no longer a plan; added `scripts/`, CI, `docs/`) | – |
+| 2026-12-18 | – | All done criteria in spec §10 are met: CI passes on GitHub and the dbt docs are deployed | [spec §10](docs/specs/pharmacy-warehouse.md#10-done-criteria) |
+| 2026-12-18 | – | Public repo on GitHub; dbt docs also deploy from manual runs on `main`; CI badge and docs link in the README | [spec §9](docs/specs/pharmacy-warehouse.md#9-testing) |
+| 2026-12-18 | – | Phase 8: final README, diagram, one-command build, reproducibility proof | [spec §10](docs/specs/pharmacy-warehouse.md#10-done-criteria) |
+| 2026-12-17 | – | Phase 7: GitHub Actions CI, SQLFluff, automated incremental test, dbt docs deploy | [spec §9](docs/specs/pharmacy-warehouse.md#9-testing) |
+| 2026-12-17 | – | Phase 6: 10 business analyses and the OLTP vs. star schema comparison | [spec §8](docs/specs/pharmacy-warehouse.md#8-analysis-analysis), [findings](analysis/README.md) |
+| 2026-12-17 | – | Phase 5: four fact tables and reconciliation tests | [spec §7](docs/specs/pharmacy-warehouse.md#7-warehouse-dbt) |
+| 2026-12-17 | – | Phase 4: dbt staging, SCD2 versions, dimensions | [spec §7](docs/specs/pharmacy-warehouse.md#7-warehouse-dbt), [ADR 0005](docs/adr/0005-key-and-dimension-range-conventions.md) |
+| 2026-12-17 | – | Phase 3: incremental extract OLTP → DuckDB raw | [spec §6](docs/specs/pharmacy-warehouse.md#6-extract), [ADR 0004](docs/adr/0004-append-only-raw-and-scd2-from-raw.md) |
+| 2026-12-17 | – | Phase 2: pharmacy data simulator + pytest invariants | [spec §5](docs/specs/pharmacy-warehouse.md#5-simulator), [ADR 0003](docs/adr/0003-synthetic-data-with-simulated-clock.md) |
+| 2026-12-17 | – | Phase 1: Postgres OLTP schema, Docker Compose, smoke test, ERD | [spec §4](docs/specs/pharmacy-warehouse.md#4-oltp-postgres-schema-pharmacy) |
+| 2026-12-17 | – | Project documentation foundation | [spec](docs/specs/pharmacy-warehouse.md), ADRs [0001](docs/adr/0001-stack-postgres-duckdb-dbt.md)–[0004](docs/adr/0004-append-only-raw-and-scd2-from-raw.md) |
 
 
-## 2026-12-18 — CI terpicu lagi
+## 2026-12-19 — English only
 
-### Diperbaiki
+### Changed
 
-- Push ke `main` dan pull request kembali memicu GitHub Actions. Ini terlihat pertama kali di PR #2 ([run PR](https://github.com/imam-db/pharmacy-warehouse/actions/runs/50318434231)) dan merge-nya ke `main` ([run push](https://github.com/imam-db/pharmacy-warehouse/actions/runs/50319103133), termasuk deploy dbt docs). Tidak ada yang diubah di repo; perbaikannya terjadi di sisi GitHub, dan penyebab pastinya tetap tidak diketahui. Run manual (`gh workflow run ci.yml --ref main`) tidak lagi diperlukan.
+- All documentation is now in English: `README.md`, `CLAUDE.md`, `CHANGELOG.md`, the spec, the ADRs (decisions unchanged), the roadmap, the ERD, the star schema notes and the findings in `analysis/README.md`. Code comments, log and error messages, dbt descriptions (shown in the dbt docs), SQL comments and CI step names were translated in the same change.
+- ADR files were renamed to English slugs (`0002-kimball-dimensional-modelling.md`, `0003-synthetic-data-with-simulated-clock.md`, `0004-append-only-raw-and-scd2-from-raw.md`, `0005-key-and-dimension-range-conventions.md`) and `templat.md` became `template.md`.
+- Data values stay Indonesian (product categories, the company name), and SQL file and column names in `analysis/` are unchanged because warehouse.vvizh.com reads them.
+- Analysis table titles are English, so `analysis/results/` and `export/results/` were regenerated. Every value is unchanged except the query timings in analysis 10, which change on every run.
+- Generated markdown in `analysis/results/` uses English number format (7,919,080,365); it used Indonesian format before. Booleans print as yes/no.
 
-## 2026-12-18 — Fase 9: ekspor untuk warehouse.vvizh.com
+### Fixed
 
-### Ditambah
+- Analysis 10 listed the two reclassified categories in a random order, because their differences are equally large and the tie was broken by Python's set order. The category name now breaks ties, so `export/results/10.json` is the same on every run.
 
-- `analysis/jsonout.py`: menulis hasil analisis sebagai JSON kontrak v1 (nilai mentah, kunci terurut, satu baris data per baris teks, desimal dibulatkan 6 angka).
-- `analysis/run.py` dan `analysis/10_oltp_vs_star/compare.py` menulis `export/results/NN.json` di samping markdown, dari query yang sama.
-- `scripts/export_site.py`: `export/case.json` (identitas kasus, periode dan jumlah cabang, jumlah model dan tes dbt, tabel marts dengan grain dan jumlah baris) dan `export/assets/architecture.svg`.
-- `export/` di-commit, dari build setahun (seed 42).
-- `tests/test_site_export.py`: konversi nilai, format JSON, ringkasan manifest dan warehouse.
+### Added
 
-### Diubah
+- ADR 0006: code, docs and commit messages in English.
 
-- Model marts mendapat `config.meta` berbahasa Inggris: jenis tabel, jenis fakta, grain, SCD, dan ringkasan. Ikut tampil di dbt docs.
-- `scripts/build_all.py` menjalankan analisis 10 dan ekspor situs. CI menjalankan ekspor setelah analisis.
+## 2026-12-18 — CI triggers again
 
-## 2026-12-18 — Proyek selesai
+### Fixed
 
-### Belum beres
+- Pushes to `main` and pull requests trigger GitHub Actions again. This was first seen in PR #2 ([PR run](https://github.com/imam-db/pharmacy-warehouse/actions/runs/50318434231)) and its merge into `main` ([push run](https://github.com/imam-db/pharmacy-warehouse/actions/runs/50319103133), including the dbt docs deploy). Nothing was changed in the repo; the fix happened on GitHub's side, and the exact cause remains unknown. Manual runs (`gh workflow run ci.yml --ref main`) are no longer needed.
 
-- Push ke `main` dan pull request belum memicu CI (diuji dengan PR #1); hanya run manual yang jalan, jadi masalahnya ada di sisi GitHub untuk repo ini. Penyebab pastinya belum diketahui. Pemicu `push` benar, actionlint bersih, push datang dari akun pemilik dengan token biasa, dan tidak ada penanda `[skip ci]`. Mendaftarkan ulang workflow dan commit dengan email noreply GitHub tidak membantu. GitHub mencatat setiap push dan membuat check suite untuk aplikasi lain, tapi tidak untuk GitHub Actions. Sementara ini CI dijalankan manual: `gh workflow run ci.yml --ref main`. *(Beres sejak PR #2, lihat entri "CI terpicu lagi".)*
+## 2026-12-18 — Phase 9: export for warehouse.vvizh.com
 
-### Diubah
+### Added
 
-- Spesifikasi §10: kriteria "tes lulus di CI" dan "dbt docs ter-deploy" dicentang, dengan tautan ke run CI dan situs docs. Semua kriteria selesai kini terpenuhi.
-- Roadmap: fase 7 dan 8 berstatus Selesai.
+- `analysis/jsonout.py`: writes analysis results as contract v1 JSON (raw values, sorted keys, one data row per line of text, decimals rounded to 6 digits).
+- `analysis/run.py` and `analysis/10_oltp_vs_star/compare.py` write `export/results/NN.json` next to the markdown, from the same queries.
+- `scripts/export_site.py`: `export/case.json` (case identity, period and number of branches, number of dbt models and tests, marts tables with grain and row counts) and `export/assets/architecture.svg`.
+- `export/` is committed, from the one-year build (seed 42).
+- `tests/test_site_export.py`: value conversion, JSON format, manifest and warehouse summary.
 
-## 2026-12-18 — Repo publik
+### Changed
 
-### Diubah
+- The marts models got English `config.meta`: table kind, fact kind, grain, SCD and a summary. It also shows in the dbt docs.
+- `scripts/build_all.py` runs analysis 10 and the site export. CI runs the export after the analyses.
 
-- Repo dipublikasikan di `github.com/imam-db/pharmacy-warehouse` dengan GitHub Pages bersumber GitHub Actions. Run CI pertama (dipicu manual di `main`) lulus.
-- `deploy-docs` sekarang berjalan untuk semua run di `main` kecuali pull request, termasuk run manual. Sebelumnya hanya untuk push, sehingga run manual tidak menerbitkan docs.
-- README: badge CI dan link ke dbt docs di GitHub Pages.
+## 2026-12-18 — Project complete
 
-## 2026-12-18 — Fase 8: README dan diagram
+### Not done yet
 
-### Ditambah
+- Pushes to `main` and pull requests did not trigger CI yet (tested with PR #1); only manual runs worked, so the problem is on GitHub's side for this repo. The exact cause is not known yet. The `push` trigger is correct, actionlint is clean, the push came from the owner's account with a normal token, and there is no `[skip ci]` marker. Re-registering the workflow and committing with the GitHub noreply email did not help. GitHub records every push and creates check suites for other apps, but not for GitHub Actions. For now CI is run manually: `gh workflow run ci.yml --ref main`. *(Done since PR #2, see the "CI triggers again" entry.)*
 
-- `scripts/build_all.py`: satu perintah untuk simulasi + extract, `dbt build`, dan analisis; `--fingerprint` mencetak sidik jari isi marts untuk membuktikan build yang reprodusibel.
-- `docs/star-schema.md`: alur data, diagram star schema (Mermaid), dan grain setiap fakta.
-- `docs/architecture.svg`: diagram arsitektur untuk README dan kartu portfolio.
+### Changed
 
-### Diubah
+- Spec §10: the criteria "tests pass in CI" and "dbt docs deployed" are ticked, with links to the CI run and the docs site. All done criteria are now met.
+- Roadmap: phases 7 and 8 are Done.
 
-- `README.md` ditulis ulang: kasus, yang dibangun, temuan, keputusan desain, cara pengujian, cara menjalankan, peta repo.
-- Spesifikasi §10: kriteria satu perintah, reprodusibel, diagram, dan README dicentang; CI dan dbt docs menunggu repo GitHub.
-- `docs/README.md`: peta dokumen ditambah ERD, star schema, diagram, dan temuan analisis.
+## 2026-12-18 — Public repo
 
-## 2026-12-17 — Fase 7: CI
+### Changed
 
-### Ditambah
+- The repo was published at `github.com/imam-db/pharmacy-warehouse` with GitHub Pages sourced from GitHub Actions. The first CI run (triggered manually on `main`) passed.
+- `deploy-docs` now runs for all runs on `main` except pull requests, including manual runs. Before, it ran only for pushes, so manual runs did not publish the docs.
+- README: CI badge and a link to the dbt docs on GitHub Pages.
 
-- `.github/workflows/ci.yml`: lint, smoke test skema, pytest, simulasi 60 hari + extract, `dbt build`, uji incremental, analisis, dbt docs statis; deploy docs ke GitHub Pages dari `main`.
-- `scripts/check_incremental.py`: uji otomatis `fct_sales_line` incremental vs full refresh.
-- SQLFluff (`.sqlfluff`, `.sqlfluffignore`) sebagai dependensi dev.
+## 2026-12-18 — Phase 8: README and diagram
 
-### Diubah
+### Added
 
-- Semua SQL di `warehouse/` dan `analysis/` dirapikan sesuai SQLFluff (tata letak, `inner join` eksplisit, `cast()`, referensi berkualifikasi). `dbt build` tetap lulus dan hasil analisis tidak berubah selain urutan baris yang seri.
+- `scripts/build_all.py`: one command for simulation + extract, `dbt build` and analysis; `--fingerprint` prints a fingerprint of the marts contents to prove a reproducible build.
+- `docs/star-schema.md`: data flow, star schema diagram (Mermaid) and the grain of each fact.
+- `docs/architecture.svg`: architecture diagram for the README and the portfolio card.
 
-### Diperbaiki
+### Changed
 
-- Hasil analisis tidak deterministik: `ntile()` di RFM dan `order by` atas nilai seri sekarang punya pemecah seri. Temuan RFM di `analysis/README.md` disesuaikan (Berisiko hilang 21% member, 27% pendapatan).
+- `README.md` rewritten: the case, what is built, findings, design decisions, how it is tested, how to run it, repo map.
+- Spec §10: the criteria one command, reproducible, diagram and README are ticked; CI and dbt docs wait for the GitHub repo.
+- `docs/README.md`: the document map gained the ERD, star schema, diagram and analysis findings.
 
-## 2026-12-17 — Fase 6: analisis
+## 2026-12-17 — Phase 7: CI
 
-### Ditambah
+### Added
 
-- `analysis/01`–`09`: SQL analisis di atas marts (stok mendekati kedaluwarsa, kerugian kedaluwarsa per supplier, kinerja supplier, margin sebelum/sesudah kenaikan harga, retensi kohort, RFM, rekomendasi transfer, resep dan jam sibuk, dampak kasir offline).
-- `analysis/10_oltp_vs_star/`: pertanyaan yang sama di OLTP Postgres dan star schema DuckDB, dengan pengukuran waktu, `EXPLAIN ANALYZE`, dan perbandingan hasil.
-- `analysis/run.py`: menjalankan analisis dan menulis hasil ke `analysis/results/`.
-- `analysis/README.md`: temuan setiap analisis, termasuk batas data sintetis.
+- `.github/workflows/ci.yml`: lint, schema smoke test, pytest, 60-day simulation + extract, `dbt build`, incremental test, analysis, static dbt docs; deploys the docs to GitHub Pages from `main`.
+- `scripts/check_incremental.py`: an automated test of incremental vs. full refresh for `fct_sales_line`.
+- SQLFluff (`.sqlfluff`, `.sqlfluffignore`) as a dev dependency.
 
-### Diubah
+### Changed
 
-- Spesifikasi §8: catatan implementasi; kriteria selesai "10 analisis" dicentang.
+- All SQL in `warehouse/` and `analysis/` was tidied to SQLFluff (layout, explicit `inner join`, `cast()`, qualified references). `dbt build` still passes and analysis results are unchanged apart from the order of tied rows.
 
-## 2026-12-17 — Fase 5: fakta
+### Fixed
 
-### Ditambah
+- Analysis results were not deterministic: `ntile()` in RFM and `order by` on tied values now have a tie-breaker. The RFM findings in `analysis/README.md` were adjusted (At-risk: 21% of members, 27% of revenue).
 
-- `fct_sales_line` (transaction, incremental berdasarkan waktu extract dengan jendela 3 hari), `fct_stock_movement` (transaction, dari ledger `int_stock_movements`), `fct_stock_daily` (periodic snapshot dari riwayat `stock_batch`), `fct_purchase_order_line` (accumulating snapshot).
-- Tes singular: rekonsiliasi penjualan dengan staging, ledger pergerakan stok = snapshot harian untuk setiap hari, snapshot hari terakhir = sumber, harga penjualan = versi `dim_product`, konsistensi tonggak PO. Tes relasi semua kunci fakta.
-- Var `max_extract_batch` untuk membangun warehouse seolah-olah hanya sebagian extract yang sudah jalan; dipakai untuk menguji incremental terhadap full refresh (hasilnya identik).
-- Baris khusus `date_key = -1` di `dim_date` dan `employee_key = '-1'` di `dim_employee`.
+## 2026-12-17 — Phase 6: analysis
 
-### Diubah
+### Added
 
-- `.gitignore`: `warehouse/.user.yml` (id lokal dbt) tidak di-commit lagi.
+- `analysis/01`–`09`: analysis SQL on top of the marts (stock near expiry, expiry losses per supplier, supplier performance, margin before/after a price rise, cohort retention, RFM, transfer recommendations, prescriptions and busy hours, impact of offline tills).
+- `analysis/10_oltp_vs_star/`: the same question on the Postgres OLTP and the DuckDB star schema, with timing, `EXPLAIN ANALYZE` and a comparison of results.
+- `analysis/run.py`: runs the analyses and writes the results to `analysis/results/`.
+- `analysis/README.md`: the findings of each analysis, including the limits of synthetic data.
 
-## 2026-12-17 — Fase 4: dimensi
+### Changed
 
-### Ditambah
+- Spec §8: implementation notes; the done criterion "10 analyses" is ticked.
 
-- Proyek dbt `warehouse/` (dbt-core 1.12, dbt-duckdb) dengan profil DuckDB lokal dan nama schema apa adanya.
-- Staging untuk 21 tabel raw: semua versi tanpa duplikat, `version_no`, `is_latest`, beserta tes kunci, nilai yang diterima, dan relasi.
-- Intermediate `int_product_versions` (ASOF JOIN riwayat produk + harga), `int_member_versions`, `int_employee_versions`.
-- Dimensi `dim_product`, `dim_member`, `dim_employee` (SCD2), `dim_branch`, `dim_supplier`, `dim_batch` (SCD1), `dim_date`, `dim_sale_profile` (junk).
-- Macro `raw_versions`, `scd2_ranges`, `effective_from`, `to_local`, `date_key`, `version_key`, `sale_profile_key`; tes generik `unique_combination` dan `scd2_valid`; dua tes singular (versi aktif = sumber).
-- Seed `id_public_holidays` (libur nasional 2025).
-- ADR 0005: konvensi surrogate key hash, rentang `[valid_from, valid_to)` dengan akhir 9999-12-31, waktu berlaku = waktu perubahan bisnis.
-- Dependensi `dbt-core`, `dbt-duckdb`.
+## 2026-12-17 — Phase 5: facts
 
-### Diubah
+### Added
 
-- Spesifikasi §7: staging memakai flag `is_latest` (bukan model `stg_*_latest` terpisah); detail implementasi dimensi dan hasilnya.
+- `fct_sales_line` (transaction, incremental on extract time with a 3-day window), `fct_stock_movement` (transaction, from the `int_stock_movements` ledger), `fct_stock_daily` (periodic snapshot from the `stock_batch` history), `fct_purchase_order_line` (accumulating snapshot).
+- Singular tests: sales reconciliation against staging, stock movement ledger = daily snapshot for every day, last-day snapshot = source, sales price = `dim_product` version, PO milestone consistency. Relationship tests on all fact keys.
+- The var `max_extract_batch` to build the warehouse as if only part of the extracts had run; used to test incremental against full refresh (the result is identical).
+- Special rows `date_key = -1` in `dim_date` and `employee_key = '-1'` in `dim_employee`.
 
-## 2026-12-17 — Fase 3: extract
+### Changed
 
-### Ditambah
+- `.gitignore`: `warehouse/.user.yml` (dbt's local id) is no longer committed.
 
-- Paket `extract/` (`uv run python -m extract`): extract incremental berbasis watermark `updated_at` dari satu snapshot Postgres, transport `COPY` CSV, dimuat append-only ke `raw.<tabel>` di DuckDB dengan `_extracted_at` dan `_batch_id`; tabel meta `raw._watermark`, `raw._extract_log`, `raw._extract_run`; satu transaksi DuckDB per jalan; deteksi schema drift.
-- Opsi `--extract-to` di simulator: extract dijalankan setiap akhir hari simulasi (00:30 jam simulasi), sehingga raw berisi riwayat versi seperti pipeline harian.
-- `tests/test_extract.py`: 10 tes (kesamaan isi raw terbaru vs OLTP untuk 21 tabel, tanpa versi ganda, riwayat, data telat, watermark, idempotensi, atomisitas saat gagal, schema drift).
-- Dependensi `duckdb`.
+## 2026-12-17 — Phase 4: dimensions
 
-### Diubah
+### Added
 
-- Spesifikasi §6: detail implementasi dan hasil.
+- The dbt project `warehouse/` (dbt-core 1.12, dbt-duckdb) with a local DuckDB profile and schema names used as they are.
+- Staging for the 21 raw tables: all versions without duplicates, `version_no`, `is_latest`, with tests for keys, accepted values and relationships.
+- Intermediate models `int_product_versions` (ASOF JOIN of product history + prices), `int_member_versions`, `int_employee_versions`.
+- Dimensions `dim_product`, `dim_member`, `dim_employee` (SCD2), `dim_branch`, `dim_supplier`, `dim_batch` (SCD1), `dim_date`, `dim_sale_profile` (junk).
+- Macros `raw_versions`, `scd2_ranges`, `effective_from`, `to_local`, `date_key`, `version_key`, `sale_profile_key`; generic tests `unique_combination` and `scd2_valid`; two singular tests (current version = source).
+- Seed `id_public_holidays` (2025 national holidays).
+- ADR 0005: hash surrogate key convention, `[valid_from, valid_to)` ranges ending at 9999-12-31, effective time = business change time.
+- Dependencies `dbt-core`, `dbt-duckdb`.
 
-## 2026-12-17 — Fase 2: simulator
+### Changed
 
-### Ditambah
+- Spec §7: staging uses the `is_latest` flag (not separate `stg_*_latest` models); implementation details and results for the dimensions.
 
-- Paket `simulator/` (`uv run python -m simulator`): mengisi OLTP dengan data satu tahun yang deterministik per seed: penjualan (resep/non-resep, member, diskon tier, pembayaran terpisah), kasir offline dengan sinkron telat, void, FEFO per batch, transfer gudang → cabang, siklus PO (terlambat, kurang kirim, batal, bayar), kedaluwarsa, rusak/hilang, stock opname, kenaikan harga, reklasifikasi produk, mutasi karyawan, perubahan dan penghapusan member.
-- Katalog ±130 produk generik dari ±80 zat aktif, 6 supplier dengan profil keandalan berbeda.
+## 2026-12-17 — Phase 3: extract
+
+### Added
+
+- The `extract/` package (`uv run python -m extract`): an incremental extract based on the `updated_at` watermark from one Postgres snapshot, `COPY` CSV transport, loaded append-only into `raw.<table>` in DuckDB with `_extracted_at` and `_batch_id`; meta tables `raw._watermark`, `raw._extract_log`, `raw._extract_run`; one DuckDB transaction per run; schema drift detection.
+- The `--extract-to` option in the simulator: the extract runs at the end of every simulated day (00:30 simulated time), so raw holds the version history like a daily pipeline.
+- `tests/test_extract.py`: 10 tests (the latest raw contents equal the OLTP for 21 tables, no duplicate versions, history, late data, watermark, idempotency, atomicity on failure, schema drift).
+- Dependency `duckdb`.
+
+### Changed
+
+- Spec §6: implementation details and results.
+
+## 2026-12-17 — Phase 2: simulator
+
+### Added
+
+- The `simulator/` package (`uv run python -m simulator`): fills the OLTP with a year of data, deterministic per seed: sales (prescription/non-prescription, members, tier discounts, split payments), offline tills with late sync, voids, FEFO per batch, warehouse → branch transfers, PO cycles (late, short-shipped, cancelled, paid), expiry, damaged/lost, stock-takes, price rises, product reclassification, employee transfers, member changes and deletions.
+- A catalogue of about 130 generic products from about 80 active ingredients, 6 suppliers with different reliability profiles.
 - `pyproject.toml` + `uv.lock` (psycopg 3, pytest).
-- Tes: unit test alokasi FEFO; tes integrasi (butuh `PHARMACY_TEST_DSN`) untuk determinisme seed, ledger stok = `stock_batch`, obat resep ↔ resep, total pembayaran = total transaksi, tidak menjual batch kedaluwarsa, `updated_at ≥ created_at`, dan munculnya semua fenomena yang dijadwalkan.
+- Tests: a unit test of FEFO allocation; integration tests (need `PHARMACY_TEST_DSN`) for seed determinism, stock ledger = `stock_batch`, prescription medicines ↔ prescriptions, payment total = transaction total, no expired batch sold, `updated_at ≥ created_at`, and all scheduled phenomena appearing.
 
-### Diubah
+### Changed
 
-- Spesifikasi §5: detail implementasi, kebijakan stok, dan hasil kalibrasi; skala produk disesuaikan menjadi ±130.
+- Spec §5: implementation details, stock policy and calibration results; the product scale was adjusted to about 130.
 
-## 2026-12-17 — Fase 1: skema OLTP
+## 2026-12-17 — Phase 1: OLTP schema
 
-### Ditambah
+### Added
 
-- `oltp/schema.sql`: 21 tabel skema `pharmacy` (3NF) dengan constraint bisnis (golongan obat ↔ wajib resep, satu harga aktif per produk, stok tidak negatif, `synced_at ≥ sold_at`, dll.) serta indeks `updated_at` untuk extract incremental.
-- `oltp/smoke_test.sql`: data minimal valid dan 9 pengecekan constraint, dijalankan dalam transaksi lalu di-rollback.
-- `docker-compose.yml` (Postgres 16, port 5433) dan `.env.example`.
-- `docs/erd-oltp.md`: ERD Mermaid dan catatan desain.
-- `.gitignore`, `.gitattributes` (LF untuk semua file teks).
+- `oltp/schema.sql`: 21 tables in the `pharmacy` schema (3NF) with business constraints (drug class ↔ requires prescription, one active price per product, non-negative stock, `synced_at ≥ sold_at`, etc.) and `updated_at` indexes for the incremental extract.
+- `oltp/smoke_test.sql`: minimal valid data and 9 constraint checks, run in a transaction and then rolled back.
+- `docker-compose.yml` (Postgres 16, port 5433) and `.env.example`.
+- `docs/erd-oltp.md`: a Mermaid ERD and design notes.
+- `.gitignore`, `.gitattributes` (LF for all text files).
 
-### Diubah
+### Changed
 
-- Spesifikasi §4: tabel `batch` dipisah dari `stock_batch`; `sale_line` merujuk `batch`; `sale` bisa di-void. Simulator §5 ikut menyebut void.
+- Spec §4: the `batch` table was split from `stock_batch`; `sale_line` refers to `batch`; a `sale` can be voided. Simulator §5 now mentions voids too.
 
-## 2026-12-17 — Fondasi dokumen
+## 2026-12-17 — Documentation foundation
 
-### Ditambah
+### Added
 
-- Spesifikasi proyek: kasus bisnis jaringan apotek, skema OLTP, simulator, extract incremental, star schema (dimensi, fakta, grain, bus matrix), analisis, pengujian, kriteria selesai.
-- ADR 0001–0004: stack Postgres/DuckDB/dbt, pemodelan Kimball, data sintetis dengan jam simulasi, raw append-only dan SCD2 dari raw.
-- Roadmap per fase, peta dokumen, `CLAUDE.md` proyek, README.
+- The project spec: the pharmacy chain business case, OLTP schema, simulator, incremental extract, star schema (dimensions, facts, grain, bus matrix), analysis, testing, done criteria.
+- ADRs 0001–0004: Postgres/DuckDB/dbt stack, Kimball modelling, synthetic data with a simulated clock, append-only raw and SCD2 from raw.
+- Roadmap by phase, document map, the project's `CLAUDE.md`, README.

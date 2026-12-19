@@ -29,7 +29,7 @@
         ["Mata & THT", 2, 24.3, 28.9, 16.5, 16.1, -2.4],
         ["Imunomodulator", 1, 32.7, 35.8, 12.1, 12.1, -0.4]
       ],
-      "title": "Margin dan volume per kategori sebelum vs sesudah kenaikan harga pertama"
+      "title": "Margin and volume per category before vs after the first price increase"
     },
     {
       "columns": [
@@ -40,7 +40,7 @@
       "rows": [
         [7.919, 8.183, 3.34]
       ],
-      "title": "Kenapa SCD2 penting: pendapatan setahun dihitung dengan harga terbaru (SCD1) vs harga yang berlaku saat transaksi"
+      "title": "Why SCD2 matters: yearly revenue computed with the latest price (SCD1) vs the price in effect at the time of the sale"
     }
   ]
 }

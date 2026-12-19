@@ -1,5 +1,5 @@
--- Retensi member per kohort bulan daftar: persen member yang belanja di bulan ke-k setelah daftar
--- Bulan ke-0 = bulan daftar. Kohort Januari–Juni 2025 supaya setiap kohort punya minimal 6 bulan pengamatan.
+-- Member retention per sign-up month cohort: percentage of members who shop in month k after signing up
+-- Month 0 = sign-up month. Cohorts January–June 2025, so every cohort has at least 6 months of observation.
 with member_sales as (
     select distinct
         m.member_id,

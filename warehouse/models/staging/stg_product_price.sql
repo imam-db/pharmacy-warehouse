@@ -1,5 +1,5 @@
--- Riwayat harga jual; valid_to NULL = harga aktif.
--- Satu baris per versi (kunci, updated_at); is_latest = state terbaru.
+-- Selling price history; valid_to NULL = active price.
+-- One row per version (key, updated_at); is_latest = latest state.
 with versions as (
     {{ raw_versions('product_price', 'price_id') }}
 )

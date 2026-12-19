@@ -1,9 +1,9 @@
--- Rekomendasi transfer stok mendekati kedaluwarsa ke cabang yang lebih cepat menjualnya
--- Posisi: snapshot hari terakhir. Laju jual = rata-rata qty per hari 30 hari terakhir per cabang × produk;
--- untuk gudang pusat = total laju seluruh toko, karena gudang memasok semua toko (FEFO).
--- Kelebihan di cabang asal = stok ≤ 120 hari menuju kedaluwarsa yang tidak akan habis terjual sebelum
--- kedaluwarsa dengan laju jual cabang itu. Cabang tujuan = toko dengan laju jual tertinggi yang mampu
--- menghabiskan kelebihan itu sebelum kedaluwarsa (sisakan 14 hari untuk pengiriman).
+-- Recommended transfers of near-expiry stock to the branch that sells it faster
+-- Position: last-day snapshot. Sales rate = average qty per day over the last 30 days per branch × product;
+-- for the central warehouse = the total rate of all stores, because the warehouse supplies every store (FEFO).
+-- Surplus at the source branch = stock ≤ 120 days from expiry that will not sell out before
+-- expiry at that branch's sales rate. Destination branch = the store with the highest sales rate that can
+-- sell the surplus before expiry (leave 14 days for shipping).
 with last_day as (
     select max(snapshot_date) as d from marts.fct_stock_daily
 ),
@@ -55,7 +55,8 @@ near_expiry as (
 ),
 
 surplus as (
-    -- Batch dijual FEFO, jadi kelebihan dihitung per batch dengan sisa laju setelah batch yang lebih dulu kedaluwarsa.
+    -- Batches are sold FEFO, so the surplus is computed per batch with the rate left
+    -- after the batches that expire earlier.
     select
         n.*,
         greatest(

@@ -1,7 +1,7 @@
--- Margin dan volume per kategori sebelum vs sesudah kenaikan harga pertama
--- Memakai SCD2: setiap baris penjualan terhubung ke versi produk yang berlaku saat transaksi, sehingga
--- penjualan bisa dibelah tepat di tanggal kenaikan harga. Untuk produk yang pernah naik harga:
--- "sebelum" = awal data s.d. kenaikan pertama, "sesudah" = kenaikan pertama s.d. akhir data. Volume per hari.
+-- Margin and volume per category before vs after the first price increase
+-- Uses SCD2: every sale line links to the product version in effect at the time of the sale, so
+-- sales can be split exactly at the price increase date. For products that had a price increase:
+-- "before" = start of data to the first increase, "after" = first increase to end of data. Volume per day.
 with price_versions as (
     select
         product_id,
@@ -59,7 +59,7 @@ from per_product
 group by all
 order by produk_naik_harga desc, kategori asc;
 
--- Kenapa SCD2 penting: pendapatan setahun dihitung dengan harga terbaru (SCD1) vs harga yang berlaku saat transaksi
+-- Why SCD2 matters: yearly revenue computed with the latest price (SCD1) vs the price in effect at the time of the sale
 select
     round(sum(f.net_amount) / 1e9, 3) as pendapatan_aktual_miliar,
     round(sum(f.qty * cur.unit_price - f.discount_amount) / 1e9, 3) as pendapatan_harga_terbaru_miliar,

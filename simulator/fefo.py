@@ -1,4 +1,4 @@
-"""Alokasi stok FEFO (first expired, first out)."""
+"""FEFO stock allocation (first expired, first out)."""
 
 from __future__ import annotations
 
@@ -12,12 +12,12 @@ def allocate_fefo(
     today: date,
     min_expiry: date | None = None,
 ) -> list[tuple[int, int]]:
-    """Ambil `need` unit dari batch dengan kedaluwarsa paling dekat lebih dulu.
+    """Take `need` units, starting from the batches that expire soonest.
 
-    batches: (batch_id, expiry_date, qty_tersedia), urutan bebas.
-    Batch yang sudah kedaluwarsa (expiry <= today) atau kosong dilewati. Bila
-    `min_expiry` diisi, hanya batch dengan expiry > min_expiry yang dipakai.
-    Hasil: [(batch_id, qty_diambil)], total bisa kurang dari `need` bila stok tidak cukup.
+    batches: (batch_id, expiry_date, qty_available), in any order.
+    Expired (expiry <= today) or empty batches are skipped. If `min_expiry` is
+    given, only batches with expiry > min_expiry are used.
+    Result: [(batch_id, qty_taken)]; the total may be below `need` if stock runs short.
     """
     floor = max(today, min_expiry) if min_expiry else today
     usable = sorted((exp, bid, qty) for bid, exp, qty in batches if qty > 0 and exp > floor)

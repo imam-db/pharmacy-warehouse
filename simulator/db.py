@@ -1,4 +1,4 @@
-"""Koneksi dan penyiapan skema OLTP."""
+"""Connection and OLTP schema setup."""
 
 from __future__ import annotations
 
@@ -16,12 +16,12 @@ def dsn_from_env() -> str:
 
 
 def connect(dsn: str) -> psycopg.Connection:
-    # autocommit: setiap flush harian membuka transaksinya sendiri lewat conn.transaction().
+    # autocommit: each daily flush opens its own transaction via conn.transaction().
     return psycopg.connect(dsn, autocommit=True)
 
 
 def reset_schema(conn: psycopg.Connection) -> None:
-    """Hapus skema pharmacy beserta isinya, lalu buat ulang dari oltp/schema.sql."""
+    """Drop the pharmacy schema and its contents, then recreate it from oltp/schema.sql."""
     with conn.cursor() as cur:
         cur.execute("DROP SCHEMA IF EXISTS pharmacy CASCADE")
         cur.execute(SCHEMA_FILE.read_text(encoding="utf-8"))
@@ -29,7 +29,7 @@ def reset_schema(conn: psycopg.Connection) -> None:
 
 
 def ensure_ready(conn: psycopg.Connection) -> None:
-    """Buat skema bila belum ada; tolak bila sudah berisi data (simulasi selalu mulai dari kosong)."""
+    """Create the schema if missing; refuse if it already holds data (the simulation always starts empty)."""
     with conn.cursor() as cur:
         cur.execute("SELECT to_regclass('pharmacy.city') IS NOT NULL")
         exists = cur.fetchone()[0]
@@ -39,4 +39,4 @@ def ensure_ready(conn: psycopg.Connection) -> None:
             return
         cur.execute("SELECT EXISTS (SELECT 1 FROM pharmacy.city)")
         if cur.fetchone()[0]:
-            raise SystemExit("Skema pharmacy sudah berisi data. Jalankan ulang dengan --reset untuk mengosongkannya.")
+            raise SystemExit("The pharmacy schema already contains data. Re-run with --reset to empty it.")

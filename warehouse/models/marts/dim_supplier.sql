@@ -1,4 +1,4 @@
--- Dimensi supplier (PBF), SCD Type 1.
+-- Supplier (PBF) dimension, SCD Type 1.
 
 select
     md5(cast(s.supplier_id as varchar)) as supplier_key,

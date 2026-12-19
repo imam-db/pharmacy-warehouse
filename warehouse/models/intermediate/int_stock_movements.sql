@@ -1,7 +1,7 @@
--- Ledger pergerakan stok fisik: satu baris per pergerakan, qty bertanda (+ masuk, − keluar).
--- Penjualan mengurangi stok saat terjadi (sold_at), dan bila kemudian dibatalkan, barang
--- kembali saat void (void_return). Dengan begitu jumlah kumulatif ledger sampai akhir suatu
--- hari sama dengan stok fisik di akhir hari itu (diuji terhadap fct_stock_daily).
+-- Ledger of physical stock movements: one row per movement, signed qty (+ in, − out).
+-- A sale reduces stock when it happens (sold_at), and if it is voided later, the goods
+-- come back at the void (void_return). That way the cumulative ledger sum up to the end of a
+-- day equals the physical stock at the end of that day (tested against fct_stock_daily).
 
 with receipt as (
     select

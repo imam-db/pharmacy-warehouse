@@ -1,7 +1,7 @@
 [project]
 name = "pharmacy-warehouse"
 version = "0.1.0"
-description = "Showcase data engineering: OLTP apotek fiktif → data warehouse star schema"
+description = "Showcase data engineering: fictional pharmacy chain OLTP → star-schema data warehouse"
 requires-python = ">=3.12"
 dependencies = [
     "dbt-core>=1.12.8",

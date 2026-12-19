@@ -1,5 +1,5 @@
--- Cabang apotek dan gudang pusat.
--- Satu baris per versi (kunci, updated_at); is_latest = state terbaru.
+-- Pharmacy branches and the central warehouse.
+-- One row per version (key, updated_at); is_latest = latest state.
 with versions as (
     {{ raw_versions('branch', 'branch_id') }}
 )

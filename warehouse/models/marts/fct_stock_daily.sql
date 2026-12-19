@@ -1,10 +1,10 @@
--- Fakta periodic snapshot stok. Grain: satu batch di satu cabang pada akhir satu hari (WIB),
--- hanya untuk posisi dengan stok > 0.
+-- Periodic snapshot fact of stock. Grain: one batch at one branch at the end of one day (WIB),
+-- only for positions with stock > 0.
 --
--- Sumbernya riwayat versi stock_batch di raw: extract harian menangkap state akhir hari
--- setiap baris stok yang berubah. State itu berlaku sampai ada versi berikutnya, jadi
--- hari-hari tanpa perubahan diisi dari versi terakhir sebelumnya. Snapshot berhenti di
--- hari lengkap terakhir (sehari sebelum extract terakhir, yang berjalan pukul 00:30).
+-- The source is the stock_batch version history in raw: the daily extract captures the end-of-day
+-- state of every stock row that changed. That state holds until the next version, so
+-- days without changes are filled from the previous version. The snapshot stops at the
+-- last complete day (the day before the last extract, which runs at 00:30).
 
 with horizon as (
     select {{ to_local('max(extracted_at)') }}::date - 1 as last_day
@@ -69,7 +69,7 @@ select
     end as expiry_bucket
 from daily
 inner join {{ ref('stg_batch') }} as b on b.batch_id = daily.batch_id and b.is_latest
--- Versi produk yang berlaku di akhir hari snapshot (tepat sebelum tengah malam WIB).
+-- Product version in effect at the end of the snapshot day (just before midnight WIB).
 left join {{ ref('dim_product') }} as dp
     on dp.product_id = b.product_id
         and timezone('{{ var("business_timezone") }}', cast((daily.snapshot_date + 1) as timestamp)) > dp.valid_from

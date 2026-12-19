@@ -1,5 +1,5 @@
--- Dimensi batch (lot supplier), SCD Type 1. Batch tidak berubah setelah diterima.
--- Umur simpan saat diterima dipakai untuk mendeteksi supplier yang mengirim barang berumur pendek.
+-- Batch dimension (supplier lot), SCD Type 1. A batch does not change after it is received.
+-- Shelf life at receipt is used to detect suppliers that ship short-dated goods.
 
 with first_receipt as (
     select
@@ -23,7 +23,7 @@ select
     b.unit_cost,
     {{ to_local('r.received_at') }}::date as received_date,
     b.expiry_date - {{ to_local('r.received_at') }}::date as shelf_days_at_receipt,
-    -- Ambang 7 bulan: di bawah umur simpan normal sediaan apa pun (lihat spesifikasi §5).
+    -- 7-month threshold: below the normal shelf life of any dosage form (see specification §5).
     b.expiry_date - {{ to_local('r.received_at') }}::date < 210 as is_short_dated
 from {{ ref('stg_batch') }} as b
 left join first_receipt as r on r.batch_id = b.batch_id

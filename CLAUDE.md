@@ -1,43 +1,44 @@
 # pharmacy-warehouse
 
-Showcase data engineering: OLTP jaringan apotek fiktif (Postgres) → data warehouse star schema (DuckDB + dbt). Spesifikasi lengkap: `docs/specs/pharmacy-warehouse.md`; status fase: `docs/roadmap.md`.
+Data engineering showcase: the OLTP of a fictional pharmacy chain (Postgres) → a star schema data warehouse (DuckDB + dbt). Full spec: `docs/specs/pharmacy-warehouse.md`; phase status: `docs/roadmap.md`.
 
-## Perintah
+## Commands
 
-- `docker compose up -d` — Postgres 16 OLTP di port 5433, `oltp/schema.sql` dijalankan saat volume pertama dibuat (setelah mengubah DDL: `docker compose down -v`)
-- `psql … -v ON_ERROR_STOP=1 -f oltp/smoke_test.sql` — smoke test skema (transaksi, di-rollback)
-- `uv run python -m simulator [--days N] [--seed S] [--reset] [--extract-to data/pharmacy.duckdb]` — isi OLTP (DSN: `--dsn` atau env `PHARMACY_OLTP_DSN`), opsional extract tiap hari simulasi
-- `uv run python -m extract` — satu kali extract incremental ke DuckDB (`PHARMACY_DUCKDB_PATH`, bawaan `data/pharmacy.duckdb`)
-- `uv run dbt build --project-dir warehouse --profiles-dir warehouse` — model + tes dbt (jalankan dari root repo; path DuckDB relatif ke root)
-- `uv run python scripts/build_all.py [--days N] [--fingerprint]` — semuanya dari nol: simulasi + extract, dbt build, analisis
-- `uv run sqlfluff lint warehouse/models warehouse/tests warehouse/macros analysis` — lint SQL (`sqlfluff fix` untuk merapikan); CI gagal bila ada pelanggaran
-- `uv run python scripts/check_incremental.py` — uji fct_sales_line incremental vs full refresh (menulis ulang warehouse DuckDB)
-- `uv run python analysis/run.py [NN ...]` — jalankan analisis 1–9, tulis `analysis/results/`; analisis 10: `analysis/10_oltp_vs_star/compare.py` (butuh OLTP berisi simulasi seed yang sama)
-- `uv run python scripts/export_site.py [--seed S]` — tulis `export/case.json` dan aset untuk situs warehouse.vvizh.com (setelah dbt build dan analisis 1–10; hasil analisis JSON ditulis `analysis/run.py` dan `compare.py`)
-- `uv run pytest` — unit test; tes integrasi jalan bila env `PHARMACY_TEST_DSN` di-set (skema di database itu di-reset)
-- Laptop pemilik tidak punya Docker, tapi ada Postgres 14 dan 18 lokal di `C:\Program Files\PostgreSQL`. Untuk tes, buat cluster sementara dengan `initdb` di folder temp dan port lain, jangan memakai cluster milik pemilik.
+- `docker compose up -d` — Postgres 16 OLTP on port 5433; `oltp/schema.sql` runs when the volume is first created (after changing the DDL: `docker compose down -v`)
+- `psql … -v ON_ERROR_STOP=1 -f oltp/smoke_test.sql` — schema smoke test (a transaction, rolled back)
+- `uv run python -m simulator [--days N] [--seed S] [--reset] [--extract-to data/pharmacy.duckdb]` — fill the OLTP (DSN: `--dsn` or env `PHARMACY_OLTP_DSN`), optionally extracting on every simulated day
+- `uv run python -m extract` — one incremental extract into DuckDB (`PHARMACY_DUCKDB_PATH`, default `data/pharmacy.duckdb`)
+- `uv run dbt build --project-dir warehouse --profiles-dir warehouse` — dbt models + tests (run from the repo root; the DuckDB path is relative to the root)
+- `uv run python scripts/build_all.py [--days N] [--fingerprint]` — everything from scratch: simulation + extract, dbt build, analysis
+- `uv run sqlfluff lint warehouse/models warehouse/tests warehouse/macros analysis` — lint SQL (`sqlfluff fix` to tidy); CI fails on any violation
+- `uv run python scripts/check_incremental.py` — test incremental vs. full refresh of fct_sales_line (rewrites the DuckDB warehouse)
+- `uv run python analysis/run.py [NN ...]` — run analyses 1–9 and write `analysis/results/`; analysis 10: `analysis/10_oltp_vs_star/compare.py` (needs an OLTP filled with a simulation of the same seed)
+- `uv run python scripts/export_site.py [--seed S]` — write `export/case.json` and the assets for the warehouse.vvizh.com site (after the dbt build and analyses 1–10; the JSON analysis results are written by `analysis/run.py` and `compare.py`)
+- `uv run pytest` — unit tests; integration tests run when env `PHARMACY_TEST_DSN` is set (the schema in that database is reset)
+- The owner's laptop has no Docker, but it has local Postgres 14 and 18 in `C:\Program Files\PostgreSQL`. For tests, create a temporary cluster with `initdb` in a temp folder on another port; do not use the owner's cluster.
 
-## Struktur
+## Structure
 
-- `simulator/` — Python, menulis ke OLTP dengan jam simulasi dan seed tetap
-- `extract/` — extract incremental OLTP → `raw` DuckDB (append-only)
-- `oltp/` — DDL Postgres skema `pharmacy`
-- `warehouse/` — proyek dbt (staging → intermediate → marts)
-- `analysis/` — SQL pertanyaan bisnis beserta hasil dan temuan
-- `export/` — ekspor untuk warehouse.vvizh.com (kontrak v1: `case.json`, `results/NN.json`, `assets/`); dibuat skrip, jangan diedit tangan
-- `scripts/` — `build_all.py` (satu perintah) dan `check_incremental.py`
-- `.github/workflows/ci.yml` — CI dan deploy dbt docs ke GitHub Pages
-- `docs/` — spesifikasi, ADR, roadmap, ERD, star schema, diagram arsitektur
+- `simulator/` — Python, writes to the OLTP with a simulated clock and a fixed seed
+- `extract/` — incremental extract OLTP → DuckDB `raw` (append-only)
+- `oltp/` — Postgres DDL for the `pharmacy` schema
+- `warehouse/` — dbt project (staging → intermediate → marts)
+- `analysis/` — SQL for the business questions, with results and findings
+- `export/` — export for warehouse.vvizh.com (contract v1: `case.json`, `results/NN.json`, `assets/`); generated by scripts, do not edit by hand
+- `scripts/` — `build_all.py` (one command) and `check_incremental.py`
+- `.github/workflows/ci.yml` — CI and deploy of the dbt docs to GitHub Pages
+- `docs/` — spec, ADRs, roadmap, ERD, star schema, architecture diagram
 
-## Prinsip
+## Principles
 
-- Semua data sintetis; nama produk generik, tanpa merek dagang.
-- Build harus deterministik: seed yang sama → warehouse yang identik.
-- Grain setiap fakta ditulis di spesifikasi dan di `schema.yml` model-nya.
+- All data is synthetic; product names are generic, with no trade names.
+- The build must be deterministic: same seed → identical warehouse.
+- The grain of every fact is written in the spec and in its model's `schema.yml`.
 
-## Aturan dokumentasi
+## Documentation rules
 
-- Setiap perubahan yang di-commit memperbarui `CHANGELOG.md` di commit yang sama.
-- Keputusan yang sulit diubah dicatat sebagai ADR baru di `docs/adr/` (ADR yang diterima tidak diubah; buat yang baru dan tandai yang lama "Digantikan oleh NNNN").
-- Fitur menengah ke atas punya spesifikasi di `docs/specs/` sebelum dikerjakan; status di `docs/roadmap.md`.
-- Bahasa dokumen: Indonesia. Peta dokumen: `docs/README.md`.
+- Everything is in English (ADR 0006): code comments, log messages, docs, ADRs, specs, changelog and commit messages. Data values stay Indonesian; SQL file and column names stay as they are (export contract).
+- Every commit that changes the repo updates `CHANGELOG.md` in the same commit.
+- Decisions that are hard to undo get a new ADR in `docs/adr/` (accepted ADRs are not edited; write a new one and mark the old one "Superseded by NNNN").
+- Medium or larger features get a spec in `docs/specs/` first; status in `docs/roadmap.md`.
+- Map of the docs: `docs/README.md`.

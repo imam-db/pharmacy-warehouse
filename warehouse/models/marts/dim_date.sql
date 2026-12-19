@@ -1,4 +1,4 @@
--- Dimensi tanggal (kalender WIB) dengan hari libur nasional dan musim hujan.
+-- Date dimension (WIB calendar) with national public holidays and the rainy season.
 
 with days as (
     select cast(range as date) as date_day
@@ -30,8 +30,8 @@ left join {{ ref('id_public_holidays') }} as h on h.holiday_date = d.date_day
 
 union all
 
--- Baris khusus untuk tonggak yang belum terjadi (mis. PO yang belum diterima), supaya
--- foreign key tanggal di fakta tidak pernah NULL (ADR 0005).
+-- Special row for milestones that have not happened yet (e.g. a PO not yet received), so
+-- the date foreign keys in the facts are never NULL (ADR 0005).
 select
     -1,
     null,

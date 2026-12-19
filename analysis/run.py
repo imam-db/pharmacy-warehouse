@@ -1,12 +1,12 @@
-"""Jalankan analysis/NN_*.sql terhadap warehouse DuckDB dan tulis hasilnya ke analysis/results/.
+"""Run analysis/NN_*.sql against the DuckDB warehouse and write the results to analysis/results/.
 
-Satu file .sql boleh berisi beberapa query; setiap query diakhiri `;` di akhir baris kode. Setiap query menjadi satu tabel
-markdown di results/NN_*.md, didahului komentar `-- ` tepat di atasnya sebagai judul. Hasil yang sama, dengan nilai
-mentah, juga ditulis ke export/results/NN.json untuk situs warehouse.vvizh.com (analysis/jsonout.py).
-Jalankan dari root repo setelah `dbt build`:
+One .sql file may hold several queries; each query ends with `;` at the end of a code line. Each query becomes one
+markdown table in results/NN_*.md, preceded by the `-- ` comment right above it as its title. The same results, with
+raw values, are also written to export/results/NN.json for the warehouse.vvizh.com site (analysis/jsonout.py).
+Run from the repo root after `dbt build`:
 
-    uv run python analysis/run.py            # semua
-    uv run python analysis/run.py 04 07      # hanya nomor tertentu
+    uv run python analysis/run.py            # all
+    uv run python analysis/run.py 04 07      # only the given numbers
 """
 
 from __future__ import annotations
@@ -20,23 +20,23 @@ from pathlib import Path
 import duckdb
 
 HERE = Path(__file__).parent
-sys.path.insert(0, str(HERE.parent))  # root repo, supaya analysis.jsonout bisa diimpor
+sys.path.insert(0, str(HERE.parent))  # repo root, so analysis.jsonout can be imported
 
 from analysis import jsonout  # noqa: E402
 MAX_ROWS = 40
 
 
 def fmt(value: object) -> str:
-    """Format angka gaya Indonesia (titik ribuan, koma desimal)."""
+    """Format numbers English style (comma thousands separator, dot decimal)."""
     if value is None:
         return ""
     if isinstance(value, bool):
-        return "ya" if value else "tidak"
+        return "yes" if value else "no"
     if isinstance(value, int) or (isinstance(value, decimal.Decimal) and value == value.to_integral()):
-        return f"{int(value):,}".replace(",", ".")
+        return f"{int(value):,}"
     if isinstance(value, (decimal.Decimal, float)):
         text = f"{float(value):,.2f}".rstrip("0").rstrip(".") if abs(float(value)) < 1000 else f"{float(value):,.1f}"
-        return text.replace(",", "_").replace(".", ",").replace("_", ".")
+        return text
     if isinstance(value, dt.datetime):
         return value.strftime("%Y-%m-%d %H:%M")
     return str(value).replace("|", "\\|")
@@ -46,13 +46,13 @@ def to_markdown(columns: list[str], rows: list[tuple]) -> str:
     lines = ["| " + " | ".join(columns) + " |", "|" + " --- |" * len(columns)]
     lines += ["| " + " | ".join(fmt(v) for v in row) + " |" for row in rows[:MAX_ROWS]]
     if len(rows) > MAX_ROWS:
-        lines.append(f"\n_{len(rows) - MAX_ROWS} baris lain tidak ditampilkan._")
+        lines.append(f"\n_{len(rows) - MAX_ROWS} more rows not shown._")
     return "\n".join(lines)
 
 
 def split(sql: str) -> list[tuple[str, str]]:
-    """Pecah file menjadi (judul, query). Query berakhir di baris kode (bukan komentar) yang diakhiri `;`.
-    Judul = baris komentar pertama milik query itu."""
+    """Split a file into (title, query). A query ends at a code line (not a comment) that ends with `;`.
+    Title = the first comment line belonging to that query."""
     out, current = [], []
     for line in sql.splitlines() + [";"]:
         current.append(line)

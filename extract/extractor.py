@@ -1,19 +1,19 @@
-"""Extract incremental OLTP Postgres → DuckDB schema `raw` (append-only). Spesifikasi §6, ADR 0004.
+"""Incremental extract of the OLTP Postgres → DuckDB schema `raw` (append-only). Spec §6, ADR 0004.
 
-Cara kerja satu kali jalan (satu `_batch_id`):
+How a single run works (one `_batch_id`):
 
-1. Di Postgres, dalam satu transaksi REPEATABLE READ (satu snapshot), untuk setiap tabel:
-   ambil batas atas `hi = max(updated_at)` dari baris dengan `updated_at > watermark`,
-   lalu COPY baris di rentang `(watermark, hi]` ke file CSV sementara.
-2. Di DuckDB, dalam satu transaksi: tambahkan baris ke `raw.<tabel>` beserta
-   `_extracted_at` dan `_batch_id`, geser watermark ke `hi`, catat log.
+1. In Postgres, within one REPEATABLE READ transaction (one snapshot), for each table:
+   take the upper bound `hi = max(updated_at)` over rows with `updated_at > watermark`,
+   then COPY the rows in the range `(watermark, hi]` to a temporary CSV file.
+2. In DuckDB, within one transaction: append the rows to `raw.<table>` together with
+   `_extracted_at` and `_batch_id`, move the watermark to `hi`, and write the log.
 
-Karena watermark hanya bergeser di transaksi yang sama dengan insert-nya, jalan yang
-gagal di tengah tidak meninggalkan data setengah jadi: jalan berikutnya mengambil
-ulang rentang yang sama (exactly-once per versi baris).
+Because the watermark only moves in the same transaction as its insert, a run that
+fails midway leaves no half-loaded data: the next run fetches the same range again
+(exactly-once per row version).
 
-Keterbatasan yang disengaja (ADR 0004): bila satu baris berubah dua kali di antara
-dua kali extract, hanya versi terakhirnya yang tertangkap.
+Deliberate limitation (ADR 0004): if a row changes twice between two extracts,
+only its last version is captured.
 """
 
 from __future__ import annotations
@@ -44,7 +44,7 @@ PG_TO_DUCKDB = {
 
 
 class SchemaDriftError(RuntimeError):
-    """Kolom tabel sumber tidak lagi sama dengan tabel raw yang sudah ada."""
+    """The columns of the source table no longer match the existing raw table."""
 
 
 def duckdb_path_from_env() -> str:
@@ -57,7 +57,7 @@ def duckdb_type(data_type: str, precision: int | None, scale: int | None) -> str
     try:
         return PG_TO_DUCKDB[data_type]
     except KeyError:
-        raise ValueError(f"tipe Postgres belum dipetakan ke DuckDB: {data_type}") from None
+        raise ValueError(f"Postgres type not yet mapped to DuckDB: {data_type}") from None
 
 
 @dataclass(frozen=True)
@@ -82,7 +82,7 @@ def _from_epoch_us(us: int | None) -> datetime | None:
 
 class Extractor:
     def __init__(self, pg: psycopg.Connection, duckdb_path: str | Path) -> None:
-        """pg harus koneksi autocommit (transaksi dibuka sendiri per jalan)."""
+        """pg must be an autocommit connection (each run opens its own transaction)."""
         self.pg = pg
         path = Path(duckdb_path)
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -101,7 +101,7 @@ class Extractor:
     def __exit__(self, *exc: object) -> None:
         self.close()
 
-    # --- penyiapan -----------------------------------------------------------------
+    # --- setup -----------------------------------------------------------------
 
     def _setup_meta(self) -> None:
         self.duck.execute("CREATE SCHEMA IF NOT EXISTS raw")
@@ -139,10 +139,10 @@ class Extractor:
         for table, column, data_type, precision, scale in rows:
             tables.setdefault(table, []).append(Column(column, duckdb_type(data_type, precision, scale)))
         if not tables:
-            raise RuntimeError(f"skema sumber '{SOURCE_SCHEMA}' kosong atau tidak ada")
+            raise RuntimeError(f"source schema '{SOURCE_SCHEMA}' is empty or missing")
         missing = [t for t, cols in tables.items() if "updated_at" not in {c.name for c in cols}]
         if missing:
-            raise RuntimeError(f"tabel tanpa kolom updated_at tidak bisa di-extract incremental: {missing}")
+            raise RuntimeError(f"tables without an updated_at column cannot be extracted incrementally: {missing}")
         return tables
 
     def _ensure_raw_table(self, table: str, cols: list[Column]) -> None:
@@ -161,8 +161,8 @@ class Extractor:
                       for name, dtype in existing]
         wanted = [(name, "TIMESTAMPTZ" if dtype == "TIMESTAMP WITH TIME ZONE" else dtype) for name, dtype in expected]
         if normalized != wanted:
-            raise SchemaDriftError(f"kolom raw.{table} berbeda dari sumber.\n  raw:    {normalized}\n"
-                                   f"  sumber: {wanted}")
+            raise SchemaDriftError(f"columns of raw.{table} differ from the source.\n  raw:    {normalized}\n"
+                                   f"  source: {wanted}")
 
     # --- status ----------------------------------------------------------------------
 
@@ -176,7 +176,7 @@ class Extractor:
     # --- extract -----------------------------------------------------------------------
 
     def run(self, extracted_at: datetime | None = None) -> list[TableResult]:
-        """Satu kali extract untuk semua tabel. extracted_at: waktu jalan (bawaan: sekarang, UTC)."""
+        """One extract for all tables. extracted_at: run time (default: now, UTC)."""
         extracted_at = extracted_at or datetime.now(timezone.utc)
         batch_id = self.duck.execute("SELECT coalesce(max(batch_id), 0) + 1 FROM raw._extract_run").fetchone()[0]
         watermarks = self.watermarks()
@@ -223,14 +223,14 @@ class Extractor:
         cols = self.tables[result.table]
         spec = ", ".join(f"'{c.name}': '{c.duck_type}'" for c in cols)
         csv_path = path.as_posix().replace("'", "''")
-        # INSERT di DuckDB mengembalikan jumlah baris yang masuk; tidak perlu memindai tabel raw lagi.
+        # DuckDB's INSERT returns the number of rows inserted; no need to scan the raw table again.
         loaded = self.duck.execute(
             f"INSERT INTO raw.{result.table} SELECT *, ?::TIMESTAMPTZ, ? FROM read_csv('{csv_path}',"
             f" columns = {{{spec}}}, header = false, auto_detect = false, allow_quoted_nulls = false)",
             [extracted_at, batch_id],
         ).fetchone()[0]
         if loaded != result.rows:
-            raise RuntimeError(f"{result.table}: {loaded} baris termuat, seharusnya {result.rows}")
+            raise RuntimeError(f"{result.table}: {loaded} rows loaded, expected {result.rows}")
         self.duck.execute("INSERT OR REPLACE INTO raw._watermark VALUES (?, ?, ?)",
                           [result.table, result.watermark_to, batch_id])
         self.duck.execute("INSERT INTO raw._extract_log VALUES (?, ?, ?, ?, ?)",

@@ -1,278 +1,278 @@
-# Spesifikasi: Pharmacy Warehouse (OLTP → data warehouse)
+# Spec: Pharmacy Warehouse (OLTP → data warehouse)
 
-Status: **Draf** · Dibuat: 2026-12-17 · ADR terkait: [0001](../adr/0001-stack-postgres-duckdb-dbt.md), [0002](../adr/0002-pemodelan-dimensional-kimball.md), [0003](../adr/0003-data-sintetis-dengan-jam-simulasi.md), [0004](../adr/0004-raw-append-only-dan-scd2-dari-raw.md), [0005](../adr/0005-konvensi-kunci-dan-rentang-dimensi.md)
+Status: **Draft** · Created: 2026-12-17 · Related ADRs: [0001](../adr/0001-stack-postgres-duckdb-dbt.md), [0002](../adr/0002-kimball-dimensional-modelling.md), [0003](../adr/0003-synthetic-data-with-simulated-clock.md), [0004](../adr/0004-append-only-raw-and-scd2-from-raw.md), [0005](../adr/0005-key-and-dimension-range-conventions.md)
 
-## 1. Tujuan
+## 1. Goal
 
-Proyek showcase data engineering yang menunjukkan **pemodelan data dan SQL**: dari database operasional (OLTP) jaringan apotek fiktif sampai data warehouse berbentuk star schema yang menjawab pertanyaan bisnis nyata.
+A data engineering showcase that demonstrates **data modelling and SQL**: from the operational database (OLTP) of a fictional pharmacy chain to a star schema data warehouse that answers real business questions.
 
-Yang ingin ditunjukkan (dan sengaja dibuat terjadi di data):
+What it should show (and what is deliberately made to happen in the data):
 
-- skema OLTP ternormalisasi (3NF) yang realistis
-- data yang **berubah** dari waktu ke waktu, sehingga SCD Type 2 punya arti
-- **incremental extract** berbasis watermark, bukan full refresh
-- **late-arriving data** (kasir cabang yang offline lalu sinkron belakangan) dan **soft delete**
-- tiga jenis tabel fakta Kimball: transaction, periodic snapshot, accumulating snapshot
-- pengujian kualitas data dan rekonsiliasi warehouse terhadap sumber
-- SQL analitik (window function, kohort, ranking) dan perbandingan kinerja OLTP vs. star schema
+- a realistic normalised (3NF) OLTP schema
+- data that **changes** over time, so SCD Type 2 means something
+- a watermark-based **incremental extract**, not a full refresh
+- **late-arriving data** (a branch till that goes offline and syncs later) and **soft deletes**
+- three kinds of Kimball fact table: transaction, periodic snapshot, accumulating snapshot
+- data quality tests and reconciliation of the warehouse against the source
+- analytical SQL (window functions, cohorts, ranking) and an OLTP vs. star schema performance comparison
 
-Bukan tujuan: dashboard BI yang rumit, streaming real-time, atau stack berbayar. Semua harus bisa dijalankan siapa saja dengan Docker dan satu perintah.
+Non-goals: a complicated BI dashboard, real-time streaming, or a paid stack. Anyone must be able to run everything with Docker and one command.
 
-## 2. Kasus bisnis
+## 2. Business case
 
-**Apotek Sehat Bersama** (fiktif): jaringan 8 apotek di 4 kota (Jakarta, Bandung, Surabaya, Yogyakarta), satu gudang pusat. Menjual obat resep dan non-resep, punya program member, membeli dari beberapa supplier (PBF).
+**Apotek Sehat Bersama** (fictional; "Healthy Together Pharmacy"): a chain of 8 pharmacies in 4 cities (Jakarta, Bandung, Surabaya, Yogyakarta) and one central warehouse. It sells prescription and non-prescription medicines, runs a member programme and buys from several suppliers (PBF, pharmaceutical wholesalers).
 
-Detail khas apotek yang dimodelkan:
+Pharmacy-specific details that are modelled:
 
-- **Golongan obat**: bebas, bebas terbatas, keras, psikotropika, narkotika. Obat keras ke atas wajib resep.
-- **Batch dan tanggal kedaluwarsa**: setiap penerimaan barang membawa nomor batch dan expiry. Penjualan mengambil batch dengan **FEFO** (*first expired, first out*).
-- **Penyesuaian stok**: rusak, hilang, kedaluwarsa (dimusnahkan), selisih stock opname.
-- **Transfer stok** antar cabang dan dari gudang pusat.
-- **POS offline**: sebagian cabang kadang offline, transaksinya baru masuk ke server pusat beberapa jam sampai 2 hari kemudian.
+- **Drug classes**: OTC (bebas), limited OTC (bebas terbatas), prescription-only (keras), psychotropic, narcotic. Prescription-only and above require a prescription.
+- **Batches and expiry dates**: every goods receipt carries a batch number and expiry. Sales pick batches by **FEFO** (*first expired, first out*).
+- **Stock adjustments**: damaged, lost, expired (destroyed), stock-take differences.
+- **Stock transfers** between branches and from the central warehouse.
+- **Offline POS**: some branches go offline now and then, and their transactions reach the central server several hours to 2 days later.
 
-Semua nama produk memakai nama generik (mis. "Paracetamol 500 mg tablet"), tanpa merek dagang. Data pelanggan sepenuhnya sintetis.
+All product names are generic (e.g. "Paracetamol 500 mg tablet"), with no trade names. Customer data is entirely synthetic.
 
-## 3. Arsitektur
+## 3. Architecture
 
 ```
-simulator (Python, seed tetap, jam simulasi)
-        │ INSERT/UPDATE seperti aplikasi
+simulator (Python, fixed seed, simulated clock)
+        │ INSERT/UPDATE like an application
         ▼
-Postgres 16  ── OLTP, skema "pharmacy" (3NF)
-        │ extract incremental per tabel (watermark updated_at)
+Postgres 16  ── OLTP, schema "pharmacy" (3NF)
+        │ incremental extract per table (updated_at watermark)
         ▼
-DuckDB  ── schema raw: append-only, setiap versi baris + _extracted_at
+DuckDB  ── raw schema: append-only, every row version + _extracted_at
         │ dbt build
         ▼
 DuckDB  ── staging → intermediate → marts (star schema)
         │
-        ├── analysis/   SQL pertanyaan bisnis
-        └── dbt docs    situs statis (lineage, deskripsi kolom)
+        ├── analysis/   SQL for the business questions
+        └── dbt docs    static site (lineage, column descriptions)
 ```
 
-Stack: Postgres 16 (Docker), Python 3.12 + uv, DuckDB, dbt-core + dbt-duckdb, SQLFluff, pytest, GitHub Actions. Alasan di ADR 0001.
+Stack: Postgres 16 (Docker), Python 3.12 + uv, DuckDB, dbt-core + dbt-duckdb, SQLFluff, pytest, GitHub Actions. Rationale in ADR 0001.
 
-## 4. OLTP (Postgres, skema `pharmacy`)
+## 4. OLTP (Postgres, schema `pharmacy`)
 
-Semua tabel punya `created_at` dan `updated_at` (diisi dari jam simulasi). Tabel master yang bisa "dihapus" punya `deleted_at` (soft delete).
+Every table has `created_at` and `updated_at` (filled from the simulated clock). Master tables that can be "deleted" have `deleted_at` (soft delete).
 
-| Tabel | Isi | Catatan |
+| Table | Contents | Notes |
 | --- | --- | --- |
-| `city` | kota | |
-| `branch` | cabang dan gudang pusat | `branch_type`: store / warehouse |
-| `employee` | apoteker, asisten, kasir | `branch_id` bisa berubah (mutasi) |
-| `product_category` | kategori terapi (analgesik, antibiotik, vitamin, …) | |
-| `product` | produk | `drug_class` (golongan), `requires_prescription`, `unit`, `category_id` bisa berubah |
-| `product_price` | harga jual berlaku | satu baris aktif per produk; kenaikan harga = baris baru + menutup yang lama |
+| `city` | cities | |
+| `branch` | branches and the central warehouse | `branch_type`: store / warehouse |
+| `employee` | pharmacists, assistants, cashiers | `branch_id` can change (transfer) |
+| `product_category` | therapeutic categories (analgesic, antibiotic, vitamin, …) | |
+| `product` | products | `drug_class`, `requires_prescription`, `unit`; `category_id` can change |
+| `product_price` | effective selling price | one active row per product; a price rise = a new row + closing the old one |
 | `supplier` | PBF | |
-| `member` | pelanggan member | kota dan tier bisa berubah; `deleted_at` |
-| `purchase_order`, `purchase_order_line` | pesanan ke supplier | status: draft → ordered → partially_received → received → paid / cancelled |
-| `batch` | lot dari supplier | `batch_no`, `expiry_date`, `unit_cost`; satu batch bisa tersebar di beberapa cabang |
-| `goods_receipt`, `goods_receipt_line` | penerimaan barang | setiap baris merujuk `batch` yang diterima |
-| `stock_batch` | stok per cabang per batch | kolom `qty_on_hand` mutable |
-| `stock_transfer`, `stock_transfer_line` | transfer antar cabang | |
-| `stock_adjustment` | penyesuaian stok | `reason`: damaged, lost, expired, opname |
-| `prescription` | resep | dokter penulis (teks), tanggal resep |
-| `sale`, `sale_line` | transaksi kasir | `sale_line` merujuk `batch` (FEFO; produk diturunkan dari batch); `sale.synced_at` ≥ `sale.sold_at`; transaksi bisa dibatalkan (`status = voided`) |
-| `payment` | pembayaran per sale | tunai, debit, QRIS, e-wallet |
+| `member` | loyalty members | city and tier can change; `deleted_at` |
+| `purchase_order`, `purchase_order_line` | orders to suppliers | status: draft → ordered → partially_received → received → paid / cancelled |
+| `batch` | lot from a supplier | `batch_no`, `expiry_date`, `unit_cost`; one batch can be spread across several branches |
+| `goods_receipt`, `goods_receipt_line` | goods receipts | every line refers to the `batch` received |
+| `stock_batch` | stock per branch per batch | `qty_on_hand` column is mutable |
+| `stock_transfer`, `stock_transfer_line` | transfers between branches | |
+| `stock_adjustment` | stock adjustments | `reason`: damaged, lost, expired, opname |
+| `prescription` | prescriptions | prescribing doctor (text), prescription date |
+| `sale`, `sale_line` | till transactions | `sale_line` refers to `batch` (FEFO; the product is derived from the batch); `sale.synced_at` ≥ `sale.sold_at`; a transaction can be voided (`status = voided`) |
+| `payment` | payment per sale | cash, debit, QRIS, e-wallet |
 
-DDL: [`oltp/schema.sql`](../../oltp/schema.sql). ERD dan catatan desain: [`docs/erd-oltp.md`](../erd-oltp.md).
+DDL: [`oltp/schema.sql`](../../oltp/schema.sql). ERD and design notes: [`docs/erd-oltp.md`](../erd-oltp.md).
 
 ## 5. Simulator
 
-Python, deterministik dengan `--seed`. Bekerja dengan **jam simulasi**: mulai dari tanggal tertentu, maju per hari, dan semua `created_at`/`updated_at` diisi dari jam itu (ADR 0003).
+Python, deterministic with `--seed`. It works with a **simulated clock**: it starts at a given date, advances one day at a time, and every `created_at`/`updated_at` is filled from that clock (ADR 0003).
 
-Per hari simulasi:
+Per simulated day:
 
-1. Penjualan dengan pola jam sibuk, hari kerja vs. akhir pekan, dan musim (mis. obat batuk-pilek naik di musim hujan).
-2. Sebagian penjualan memakai resep; obat golongan keras ke atas selalu dengan resep.
-3. Kasir offline: peluang kecil per cabang per hari; transaksinya tersinkron 1–48 jam kemudian (`synced_at`, `updated_at`). Sesekali transaksi dibatalkan (void) esok harinya, sehingga baris lama berubah dan harus terambil ulang oleh extract.
-4. Member baru, perubahan kota/tier member, sesekali member dihapus (soft delete).
-5. Kenaikan harga produk (beberapa kali sepanjang simulasi), sesekali produk pindah kategori.
-6. Mutasi karyawan antar cabang.
-7. Reorder otomatis bila stok di bawah titik pesan; siklus PO dengan lead time supplier yang bervariasi dan kadang terlambat atau kurang kirim.
-8. Batch yang lewat kedaluwarsa dicatat sebagai adjustment `expired`; sesekali rusak/hilang; stock opname bulanan dengan selisih kecil.
-9. Transfer stok dari gudang pusat ke cabang.
+1. Sales with a busy-hour pattern, weekday vs. weekend, and seasonality (e.g. cough and cold medicines rise in the rainy season).
+2. Some sales use a prescription; prescription-only medicines are always sold with one.
+3. Offline tills: a small chance per branch per day; its transactions sync 1–48 hours later (`synced_at`, `updated_at`). Now and then a transaction is voided the next day, so an old row changes and the extract must pick it up again.
+4. New members, changes of member city/tier, occasionally a member is deleted (soft delete).
+5. Product price rises (several times over the simulation), occasionally a product moves category.
+6. Employee transfers between branches.
+7. Automatic reorder when stock falls below the reorder point; PO cycles with varying supplier lead times, sometimes late or short-shipped.
+8. Batches past expiry are recorded as an `expired` adjustment; now and then damage/loss; monthly stock-take with small differences.
+9. Stock transfers from the central warehouse to branches.
 
-Invarian yang diuji (pytest): stok tidak pernah negatif, FEFO dipatuhi, obat resep selalu punya `prescription_id`, total `payment` = total `sale`, `synced_at ≥ sold_at`.
+Invariants tested (pytest): stock is never negative, FEFO is respected, prescription medicines always have a `prescription_id`, `payment` total = `sale` total, `synced_at ≥ sold_at`.
 
-Skala bawaan: 365 hari, ±130 produk, ±8.000 member, ±335.000 baris `sale_line`. Bisa diperkecil untuk CI (`--days 60`).
+Default scale: 365 days, about 130 products, about 8,000 members, about 335,000 `sale_line` rows. It can be shrunk for CI (`--days 60`).
 
-### Implementasi (fase 2)
+### Implementation (phase 2)
 
-- Paket `simulator/` (Python, uv). Jalankan: `uv run python -m simulator --days 365 --seed 42 [--reset]`. DSN dari `--dsn` atau env `PHARMACY_OLTP_DSN`.
-- Data referensi (kota, cabang, supplier, ±80 zat aktif generik dengan variannya, daftar nama) ditulis sendiri di `simulator/catalog.py`, tanpa library pembuat data palsu, supaya hasilnya tidak berubah karena versi library.
-- Satu `random.Random(seed)` untuk semua keputusan. Id baris diisi simulator secara eksplisit; sequence identity disamakan di akhir.
-- Setiap hari ditulis dalam satu transaksi: insert lewat `COPY`, update lewat `executemany`. Update yang harus mendahului insert (menutup harga lama sebelum harga baru) ditandai khusus.
-- **Kasir offline**: transaksinya ditahan di memori dan baru ditulis saat kasir tersambung (`synced_at`), jadi extract di hari transaksi memang belum bisa melihatnya. Stok fisik (`stock_batch`) sudah berkurang saat transaksi. Episode offline tidak dimulai di 3 hari terakhir, sehingga semua transaksi sudah tersinkron di akhir simulasi.
-- **Permintaan**: popularitas zat aktif × varian (varian berikutnya makin jarang) × afinitas produk per cabang (lognormal) × musim hujan (November–Maret) untuk kategori tertentu. Jumlah transaksi per cabang mengikuti ukuran cabang dan hari (Sabtu ramai, Minggu sepi).
-- **Kebijakan stok**: cabang memesan ulang bila stok + kiriman di jalan < 7 hari permintaan, minimal 1 boks (10 unit); gudang memesan ke supplier minimal 1 karton (100 unit); batch yang kedaluwarsa < 30 hari lagi tidak dikirim ke cabang. Umur simpan: padat 18–36 bulan, cair/tetes/krim 8–16 bulan, batch short-dated 3–7 bulan.
-- **Kalibrasi** (seed 42, 365 hari): 200 rb transaksi, 335 rb baris, 82 kejadian kedaluwarsa (±0,1% omzet, terbesar dari PBF-04 yang paling sering mengirim batch short-dated), ±900 void, ±5.400 transaksi offline, 81 kenaikan harga, 12 mutasi karyawan. Waktu jalan ±90 detik.
+- The `simulator/` package (Python, uv). Run: `uv run python -m simulator --days 365 --seed 42 [--reset]`. DSN from `--dsn` or env `PHARMACY_OLTP_DSN`.
+- Reference data (cities, branches, suppliers, about 80 generic active ingredients with their variants, name lists) is written by hand in `simulator/catalog.py`, with no fake-data library, so results do not change with library versions.
+- One `random.Random(seed)` for all decisions. Row ids are set explicitly by the simulator; identity sequences are aligned at the end.
+- Each day is written in one transaction: inserts through `COPY`, updates through `executemany`. Updates that must precede inserts (closing the old price before the new one) are marked specially.
+- **Offline tills**: their transactions are held in memory and only written when the till reconnects (`synced_at`), so an extract on the day of the transaction cannot see them yet. Physical stock (`stock_batch`) is already reduced at the time of the transaction. Offline episodes do not start in the last 3 days, so all transactions are synced by the end of the simulation.
+- **Demand**: active-ingredient popularity × variant (later variants sell less) × per-branch product affinity (lognormal) × rainy season (November–March) for certain categories. The number of transactions per branch follows branch size and the day (Saturday busy, Sunday quiet).
+- **Stock policy**: a branch reorders when stock + goods in transit < 7 days of demand, at least 1 box (10 units); the warehouse orders from suppliers at least 1 carton (100 units); batches with < 30 days to expiry are not shipped to branches. Shelf life: solids 18–36 months, liquids/drops/creams 8–16 months, short-dated batches 3–7 months.
+- **Calibration** (seed 42, 365 days): 200k transactions, 335k lines, 82 expiry events (about 0.1% of revenue, the largest from PBF-04, which most often sends short-dated batches), about 900 voids, about 5,400 offline transactions, 81 price rises, 12 employee transfers. Run time about 90 seconds.
 
 ## 6. Extract
 
-- Satu skrip Python membaca tiap tabel OLTP dengan watermark `updated_at > last_watermark` (disimpan di tabel `raw._watermark`).
-- Hasilnya **ditambahkan** ke `raw.<tabel>` di DuckDB dengan kolom `_extracted_at` dan `_batch_id`. Tidak ada update atau delete di raw (ADR 0004).
-- Dijalankan setelah setiap hari simulasi, sehingga raw menyimpan riwayat versi baris seperti pipeline harian sungguhan.
-- Watermark memakai `updated_at`, **bukan** `created_at`/`sold_at`, supaya transaksi cabang offline yang telat masuk tetap terambil.
+- One Python script reads each OLTP table with the watermark `updated_at > last_watermark` (kept in the `raw._watermark` table).
+- The result is **appended** to `raw.<table>` in DuckDB with the columns `_extracted_at` and `_batch_id`. There is no update or delete in raw (ADR 0004).
+- It runs after every simulated day, so raw keeps the row version history like a real daily pipeline.
+- The watermark uses `updated_at`, **not** `created_at`/`sold_at`, so late-arriving transactions from offline branches are still picked up.
 
-### Implementasi (fase 3)
+### Implementation (phase 3)
 
-- Paket `extract/`. Satu kali jalan: `uv run python -m extract` (DSN dari `PHARMACY_OLTP_DSN`, file dari `PHARMACY_DUCKDB_PATH`, bawaan `data/pharmacy.duckdb`). Pipeline harian: `uv run python -m simulator --reset --extract-to data/pharmacy.duckdb`, yang menjalankan extract setiap hari simulasi pukul 00:30 jam simulasi (`_extracted_at`).
-- **Konsistensi sumber**: semua tabel dibaca dalam satu transaksi Postgres `REPEATABLE READ, READ ONLY` (satu snapshot). Per tabel diambil batas atas `hi = max(updated_at)` lalu baris di rentang `(watermark, hi]`, jadi baris yang masuk saat extract berjalan tidak terlewat dan tidak terambil dua kali.
-- **Transport**: `COPY … TO STDOUT (FORMAT csv)` ke file sementara, lalu `read_csv` DuckDB dengan tipe kolom eksplisit (tanpa deteksi otomatis). Tidak memakai extension `postgres` DuckDB, sehingga tidak ada unduhan saat runtime.
-- **Atomik**: insert ke semua `raw.<tabel>`, pergeseran `raw._watermark`, `raw._extract_log` (baris per tabel per batch), dan `raw._extract_run` (satu baris per jalan) ada dalam satu transaksi DuckDB. Jalan yang gagal di tengah tidak meninggalkan apa pun, dan jalan berikutnya mengambil ulang rentang yang sama.
-- **Skema raw** dibuat dari `information_schema` Postgres (tipe dipetakan eksplisit). Bila kolom sumber berubah, extract berhenti dengan `SchemaDriftError` dan tidak menyesuaikan diri diam-diam.
-- **Hasil** (seed 42, 365 hari): 366 batch, ±990 rb versi baris di raw. Contohnya `stock_batch` punya 168 rb versi dari 11,5 rb baris, dan `sale` punya ±970 versi tambahan karena void. Overhead extract ±0,65 detik per hari simulasi.
-- **Tes** (`tests/test_extract.py`): versi terakhir per kunci di raw sama persis dengan OLTP untuk ke-21 tabel (semua kolom), tidak ada versi ganda, riwayat tersimpan, penjualan offline masuk di batch berikutnya, watermark = `max(updated_at)`, extract ulang tanpa perubahan menghasilkan 0 baris, kegagalan di tengah jalan tidak meninggalkan data, dan schema drift ditolak.
+- The `extract/` package. One run: `uv run python -m extract` (DSN from `PHARMACY_OLTP_DSN`, file from `PHARMACY_DUCKDB_PATH`, default `data/pharmacy.duckdb`). Daily pipeline: `uv run python -m simulator --reset --extract-to data/pharmacy.duckdb`, which runs the extract on every simulated day at 00:30 simulated time (`_extracted_at`).
+- **Source consistency**: all tables are read in one Postgres `REPEATABLE READ, READ ONLY` transaction (one snapshot). For each table the upper bound `hi = max(updated_at)` is taken, then the rows in the range `(watermark, hi]`, so rows that arrive while the extract runs are neither missed nor picked up twice.
+- **Transport**: `COPY … TO STDOUT (FORMAT csv)` to a temporary file, then DuckDB `read_csv` with explicit column types (no auto-detection). The DuckDB `postgres` extension is not used, so nothing is downloaded at runtime.
+- **Atomic**: the inserts into all `raw.<table>`, the `raw._watermark` advance, `raw._extract_log` (one row per table per batch) and `raw._extract_run` (one row per run) are in one DuckDB transaction. A run that fails halfway leaves nothing behind, and the next run re-reads the same range.
+- **Raw schema** is created from Postgres `information_schema` (types mapped explicitly). If a source column changes, the extract stops with `SchemaDriftError` and does not adapt silently.
+- **Result** (seed 42, 365 days): 366 batches, about 990k row versions in raw. For example `stock_batch` has 168k versions of 11.5k rows, and `sale` has about 970 extra versions because of voids. Extract overhead is about 0.65 seconds per simulated day.
+- **Tests** (`tests/test_extract.py`): the latest version per key in raw is exactly equal to the OLTP for all 21 tables (all columns), no duplicate versions, history is kept, offline sales arrive in the next batch, watermark = `max(updated_at)`, re-extracting without changes yields 0 rows, a failure halfway leaves no data, and schema drift is rejected.
 
 ## 7. Warehouse (dbt)
 
-### Lapisan
+### Layers
 
-| Lapisan | Materialisasi | Isi |
+| Layer | Materialisation | Contents |
 | --- | --- | --- |
-| `staging/stg_*` | view | rename dan kolom turunan sederhana, satu model per tabel raw; semua versi tanpa duplikat, dengan `version_no` dan `is_latest` (versi terakhir per kunci) |
-| `intermediate/int_*` | view/table | riwayat versi (`int_*_versions`), ledger pergerakan stok, alokasi biaya batch |
-| `marts/` | table / incremental | dimensi dan fakta |
+| `staging/stg_*` | view | renames and simple derived columns, one model per raw table; all versions without duplicates, with `version_no` and `is_latest` (the last version per key) |
+| `intermediate/int_*` | view/table | version history (`int_*_versions`), the stock movement ledger, batch cost allocation |
+| `marts/` | table / incremental | dimensions and facts |
 
-### Dimensi
+### Dimensions
 
-| Dimensi | Tipe | Kunci | Atribut utama |
+| Dimension | Type | Key | Main attributes |
 | --- | --- | --- | --- |
-| `dim_date` | statis | `date_key` (yyyymmdd) | hari, minggu, bulan, kuartal, hari libur nasional, musim |
-| `dim_branch` | SCD1 | `branch_key` | nama, kota, tipe |
-| `dim_product` | **SCD2** | `product_key` (surrogate per versi) | nama, kategori, golongan, wajib resep, harga jual; `valid_from`, `valid_to`, `is_current` |
-| `dim_member` | **SCD2** | `member_key` | kota, tier, tanggal daftar, `is_deleted` |
-| `dim_employee` | **SCD2** | `employee_key` | peran, cabang |
-| `dim_supplier` | SCD1 | `supplier_key` | nama, kota |
-| `dim_batch` | SCD1 | `batch_key` | no. batch, produk, supplier, tanggal kedaluwarsa, biaya per unit |
-| `dim_sale_profile` | junk | `sale_profile_key` | metode bayar, dengan/tanpa resep, member/non-member, disinkron telat |
+| `dim_date` | static | `date_key` (yyyymmdd) | day, week, month, quarter, public holiday, season |
+| `dim_branch` | SCD1 | `branch_key` | name, city, type |
+| `dim_product` | **SCD2** | `product_key` (surrogate per version) | name, category, drug class, requires prescription, selling price; `valid_from`, `valid_to`, `is_current` |
+| `dim_member` | **SCD2** | `member_key` | city, tier, sign-up date, `is_deleted` |
+| `dim_employee` | **SCD2** | `employee_key` | role, branch |
+| `dim_supplier` | SCD1 | `supplier_key` | name, city |
+| `dim_batch` | SCD1 | `batch_key` | batch no., product, supplier, expiry date, cost per unit |
+| `dim_sale_profile` | junk | `sale_profile_key` | payment method, with/without prescription, member/non-member, synced late |
 
-Versi SCD2 dibangun dari riwayat di raw (bukan dbt snapshot), supaya warehouse bisa dibangun ulang dari nol dengan hasil yang sama (ADR 0004). Pelanggan non-member memakai baris anggota khusus `-1` ("Bukan member"). Konvensi kunci dan rentang waktu: ADR 0005.
+SCD2 versions are built from the history in raw (not dbt snapshots), so the warehouse can be rebuilt from scratch with the same result (ADR 0004). Non-member customers use the special member row `-1` ("Bukan member", i.e. not a member). Key and time-range conventions: ADR 0005.
 
-### Implementasi dimensi (fase 4)
+### Dimension implementation (phase 4)
 
-- Proyek dbt di `warehouse/` (dbt-core 1.12 + dbt-duckdb), dijalankan dari root repo: `uv run dbt build --project-dir warehouse --profiles-dir warehouse`. File DuckDB sama dengan tujuan extract (`PHARMACY_DUCKDB_PATH`, bawaan `data/pharmacy.duckdb`). Schema hasil: `staging`, `intermediate`, `marts`, `reference` (seed).
-- **Staging**: macro `raw_versions` membuang versi ganda dari raw (bila extract mengulang rentang), lalu menambah `version_no` dan `is_latest`.
-- **SCD2**: macro `scd2_ranges` mengubah deretan state menjadi rentang `[valid_from, valid_to)` dan memadatkan state berurutan yang atribut terlacaknya sama. `int_product_versions` menggabungkan dua sumber riwayat (versi baris `product` dan rentang `product_price`) dengan **ASOF JOIN** DuckDB. Atribut yang dilacak: produk (nama, kategori, golongan, wajib resep, harga, status hapus), member (kota, tier, status hapus), karyawan (cabang, peran). Atribut lain memakai nilai terbaru.
-- **`dim_batch`** menambah `received_date`, `shelf_days_at_receipt`, dan `is_short_dated` (sisa umur < 210 hari saat diterima) untuk analisis supplier.
-- **`dim_date`**: 2024–2026 dengan nama hari/bulan bahasa Indonesia, akhir pekan, musim hujan, dan hari libur nasional 2025 dari seed `id_public_holidays`.
-- **`dim_sale_profile`**: 40 kombinasi (5 metode bayar termasuk `split` × resep × member × telat sinkron > 1 jam). Kuncinya dibuat dengan macro `sale_profile_key` yang nanti dipakai juga oleh fakta.
-- **Tes**: generic `not_null`/`unique`/`accepted_values`/`relationships`. Ada dua tes generik buatan sendiri: `unique_combination` dan `scd2_valid` (tanpa celah, tanpa tumpang tindih, tepat satu versi aktif). Dua tes singular memastikan versi aktif `dim_product` dan `dim_member` sama dengan state terbaru di sumber.
-- **Hasil** (seed 42, setahun): 162 node lulus. `dim_product` 221 versi untuk 134 produk (87 versi tambahan = 81 kenaikan harga + 6 reklasifikasi), `dim_member` 9.647 versi untuk 8.157 member, `dim_employee` 12 versi tambahan = 12 mutasi.
+- The dbt project in `warehouse/` (dbt-core 1.12 + dbt-duckdb), run from the repo root: `uv run dbt build --project-dir warehouse --profiles-dir warehouse`. The DuckDB file is the same as the extract target (`PHARMACY_DUCKDB_PATH`, default `data/pharmacy.duckdb`). Resulting schemas: `staging`, `intermediate`, `marts`, `reference` (seed).
+- **Staging**: the macro `raw_versions` drops duplicate versions from raw (if the extract repeats a range), then adds `version_no` and `is_latest`.
+- **SCD2**: the macro `scd2_ranges` turns a sequence of states into `[valid_from, valid_to)` ranges and collapses consecutive states whose tracked attributes are equal. `int_product_versions` combines two history sources (versions of the `product` row and ranges of `product_price`) with a DuckDB **ASOF JOIN**. Tracked attributes: product (name, category, drug class, requires prescription, price, deleted status), member (city, tier, deleted status), employee (branch, role). Other attributes use the latest value.
+- **`dim_batch`** adds `received_date`, `shelf_days_at_receipt` and `is_short_dated` (remaining life < 210 days at receipt) for supplier analysis.
+- **`dim_date`**: 2024–2026 with day/month names in Indonesian, weekends, rainy season and 2025 public holidays from the `id_public_holidays` seed.
+- **`dim_sale_profile`**: 40 combinations (5 payment methods including `split` × prescription × member × late sync > 1 hour). Its key is built with the macro `sale_profile_key`, which the facts will use too.
+- **Tests**: generic `not_null`/`unique`/`accepted_values`/`relationships`. There are two custom generic tests: `unique_combination` and `scd2_valid` (no gaps, no overlaps, exactly one current version). Two singular tests check that the current versions of `dim_product` and `dim_member` equal the latest state in the source.
+- **Result** (seed 42, one year): 162 nodes pass. `dim_product` has 221 versions for 134 products (87 extra versions = 81 price rises + 6 reclassifications), `dim_member` 9,647 versions for 8,157 members, `dim_employee` 12 extra versions = 12 transfers.
 
-### Fakta dan grain
+### Facts and grain
 
-| Fakta | Jenis | Grain (satu baris = …) | Ukuran |
+| Fact | Kind | Grain (one row = …) | Measures |
 | --- | --- | --- | --- |
-| `fct_sales_line` | transaction, incremental | satu item di satu transaksi (`sale_line_id`) | qty, harga, diskon, net, HPP (dari biaya batch), margin |
-| `fct_stock_daily` | periodic snapshot | satu batch di satu cabang di akhir satu hari | qty on hand, nilai stok (biaya), hari menuju kedaluwarsa |
-| `fct_purchase_order_line` | accumulating snapshot | satu baris PO | qty pesan/terima, tanggal pesan, terima pertama, terima lengkap, bayar; lag antar tahap; flag terlambat |
-| `fct_stock_movement` | transaction | satu pergerakan stok (terima, jual, kembali karena void, transfer masuk/keluar, adjustment) | qty bertanda, nilai |
+| `fct_sales_line` | transaction, incremental | one item in one transaction (`sale_line_id`) | qty, price, discount, net, COGS (from batch cost), margin |
+| `fct_stock_daily` | periodic snapshot | one batch at one branch at the end of one day | qty on hand, stock value (cost), days to expiry |
+| `fct_purchase_order_line` | accumulating snapshot | one PO line | qty ordered/received, order date, first receipt, complete receipt, payment; lags between stages; late flag |
+| `fct_stock_movement` | transaction | one stock movement (receipt, sale, return from void, transfer in/out, adjustment) | signed qty, value |
 
-`fct_sales_line` dijoin ke versi `dim_product`/`dim_member`/`dim_employee` yang **berlaku saat `sold_at`**, bukan versi saat ini. Model incremental memakai `_extracted_at` dengan jendela lookback 3 hari untuk menangkap data telat.
+`fct_sales_line` is joined to the `dim_product`/`dim_member`/`dim_employee` version **in force at `sold_at`**, not the current version. The incremental model uses `_extracted_at` with a 3-day lookback window to catch late data.
 
 ### Bus matrix
 
-| Proses bisnis | date | branch | product | member | employee | supplier | batch | sale_profile |
+| Business process | date | branch | product | member | employee | supplier | batch | sale_profile |
 | --- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
-| Penjualan (`fct_sales_line`) | ✓ | ✓ | ✓ | ✓ | ✓ | | ✓ | ✓ |
-| Stok harian (`fct_stock_daily`) | ✓ | ✓ | ✓ | | | ✓ | ✓ | |
-| Pembelian (`fct_purchase_order_line`) | ✓ | ✓ | ✓ | | | ✓ | | |
-| Pergerakan stok (`fct_stock_movement`) | ✓ | ✓ | ✓ | | ✓ | ✓ | ✓ | |
+| Sales (`fct_sales_line`) | ✓ | ✓ | ✓ | ✓ | ✓ | | ✓ | ✓ |
+| Daily stock (`fct_stock_daily`) | ✓ | ✓ | ✓ | | | ✓ | ✓ | |
+| Purchasing (`fct_purchase_order_line`) | ✓ | ✓ | ✓ | | | ✓ | | |
+| Stock movement (`fct_stock_movement`) | ✓ | ✓ | ✓ | | ✓ | ✓ | ✓ | |
 
-### Implementasi fakta (fase 5)
+### Fact implementation (phase 5)
 
-- **`fct_sales_line`** (incremental, `delete+insert` pada `sale_line_id`). Baris diproses ulang bila versi `sale_line` atau `sale`-nya terambil extract setelah run terakhir, dengan jendela 3 hari dari `max(source_extracted_at)`. Acuannya waktu extract, bukan `sold_at`, sehingga penjualan offline yang telat masuk dan void hari berikutnya ikut terproses. Transaksi void tetap ada dengan `is_voided`. Metode bayar `split` bila satu transaksi punya lebih dari satu pembayaran. HPP = qty × biaya batch FEFO yang benar-benar terjual.
-- **`fct_stock_movement`** dibangun dari ledger `int_stock_movements`. Penjualan mengurangi stok saat `sold_at`, dan void mengembalikannya saat `voided_at` (`void_return`). Transfer yang batal tidak dihitung; transfer yang masih di jalan hanya punya `transfer_out`. Pergerakan tanpa petugas (transfer) memakai `employee_key = '-1'`.
-- **`fct_stock_daily`** diisi dari riwayat versi `stock_batch` di raw. State akhir hari terakhir tiap posisi diisi ke hari-hari berikutnya sampai ada perubahan. Hanya stok > 0 yang disimpan. Snapshot berhenti di hari lengkap terakhir sebelum extract terakhir.
-- **`fct_purchase_order_line`**: satu baris per baris PO dengan tonggak dipesan, diterima pertama, diterima lengkap, dan dibayar (role-playing `dim_date`). Tonggak yang belum terjadi memakai baris khusus `date_key = -1`. Ukuran turunan: lead time, hari terlambat dari `expected_on`, `is_short_shipped`.
-- **Tambahan di dimensi**: baris khusus `dim_date` (-1 "Belum terjadi") dan `dim_employee` (-1 "Tidak tercatat"), sesuai ADR 0005.
-- **Uji incremental**: var `max_extract_batch` membatasi batch raw yang terlihat oleh semua model staging (dan horizon `fct_stock_daily`). Prosedurnya:
+- **`fct_sales_line`** (incremental, `delete+insert` on `sale_line_id`). A row is reprocessed if a version of its `sale_line` or `sale` was picked up by an extract after the last run, with a 3-day window from `max(source_extracted_at)`. The reference is extract time, not `sold_at`, so late-arriving offline sales and next-day voids are processed too. Voided transactions stay, with `is_voided`. The payment method is `split` when one transaction has more than one payment. COGS = qty × the cost of the FEFO batch that was actually sold.
+- **`fct_stock_movement`** is built from the `int_stock_movements` ledger. A sale reduces stock at `sold_at`, and a void returns it at `voided_at` (`void_return`). Cancelled transfers are not counted; transfers still in transit have only a `transfer_out`. Movements without an employee (transfers) use `employee_key = '-1'`.
+- **`fct_stock_daily`** is filled from the version history of `stock_batch` in raw. The end-of-day state of each position's last day is carried forward to the following days until it changes. Only stock > 0 is kept. The snapshot stops at the last complete day before the last extract.
+- **`fct_purchase_order_line`**: one row per PO line with the milestones ordered, first received, fully received and paid (role-playing `dim_date`). Milestones that have not happened use the special row `date_key = -1`. Derived measures: lead time, days late against `expected_on`, `is_short_shipped`.
+- **Dimension additions**: special rows in `dim_date` (-1 "Belum terjadi", i.e. has not happened) and `dim_employee` (-1 "Tidak tercatat", i.e. not recorded), per ADR 0005.
+- **Incremental test**: the var `max_extract_batch` limits the raw batches visible to all staging models (and the horizon of `fct_stock_daily`). Procedure:
   1. `dbt build --full-refresh --vars '{max_extract_batch: 300}'`
-  2. `dbt build`, yaitu run incremental untuk 66 batch sisanya
-  3. bandingkan isi `fct_sales_line` dengan `dbt build --full-refresh -s fct_sales_line`
+  2. `dbt build`, which is an incremental run for the remaining 66 batches
+  3. compare the contents of `fct_sales_line` with `dbt build --full-refresh -s fct_sales_line`
 
-  Hasil (seed 42): 335.466 baris dan 0 baris berbeda. Run incremental memproses 63.505 baris.
-- **Hasil** (seed 42, setahun): 227 node lulus.
-  - `fct_sales_line`: 335.466 baris, 1.621 baris void, penjualan bersih Rp 7,92 M, margin kotor 31,2%.
-  - `fct_stock_movement`: 375.265 baris.
-  - `fct_stock_daily`: 659.519 baris, nilai stok akhir tahun Rp 613,5 juta.
-  - `fct_purchase_order_line`: 1.436 baris. PBF-04 punya lead time terpanjang (4,7 hari) dan paling sering terlambat (31,7%).
+  Result (seed 42): 335,466 rows and 0 differing rows. The incremental run processed 63,505 rows.
+- **Result** (seed 42, one year): 227 nodes pass.
+  - `fct_sales_line`: 335,466 rows, 1,621 void rows, net sales Rp 7.92 billion, gross margin 31.2%.
+  - `fct_stock_movement`: 375,265 rows.
+  - `fct_stock_daily`: 659,519 rows, year-end stock value Rp 613.5 million.
+  - `fct_purchase_order_line`: 1,436 rows. PBF-04 has the longest lead time (4.7 days) and is late most often (31.7%).
 
-## 8. Analisis (`analysis/`)
+## 8. Analysis (`analysis/`)
 
-Setiap file: pertanyaan bisnis, SQL, contoh hasil, dan satu-dua kalimat temuan.
+Each file: the business question, the SQL, a sample result and a sentence or two of findings.
 
-1. Nilai stok yang kedaluwarsa dalam 30/60/90 hari, per cabang.
-2. Kerugian akibat kedaluwarsa per supplier dan kategori (apakah ada supplier yang mengirim batch berumur pendek?).
-3. Lead time supplier dan tingkat keterlambatan/kurang kirim PO.
-4. Margin per kategori sebelum dan sesudah kenaikan harga (memanfaatkan SCD2).
-5. Retensi member per kohort bulan daftar.
-6. Segmentasi RFM member.
-7. Rekomendasi transfer: produk yang laku di satu cabang tapi menumpuk dan mendekati kedaluwarsa di cabang lain.
-8. Porsi penjualan resep vs. non-resep dan jam sibuk per cabang.
-9. Dampak kasir offline: berapa persen penjualan masuk telat, dan seberapa besar laporan harian berubah setelah data telat masuk.
-10. **OLTP vs. star schema**: satu pertanyaan yang sama ditulis untuk keduanya, dibandingkan panjang query dan `EXPLAIN ANALYZE`-nya.
+1. Value of stock expiring within 30/60/90 days, per branch.
+2. Expiry losses per supplier and category (does any supplier send short-dated batches?).
+3. Supplier lead time and the rate of late or short-shipped POs.
+4. Margin per category before and after a price rise (uses SCD2).
+5. Member retention per sign-up month cohort.
+6. RFM segmentation of members.
+7. Transfer recommendations: products that sell well at one branch but pile up and near expiry at another.
+8. Share of prescription vs. non-prescription sales, and busy hours per branch.
+9. Impact of offline tills: what share of sales arrive late, and how much the daily report changes once late data arrives.
+10. **OLTP vs. star schema**: the same question written for both, comparing query length and `EXPLAIN ANALYZE`.
 
-### Implementasi (fase 6)
+### Implementation (phase 6)
 
-- Satu file SQL per analisis di `analysis/`. Setiap file boleh berisi beberapa query; setiap query diawali komentar judul. `analysis/run.py` menjalankannya terhadap DuckDB dan menulis tabel markdown ke `analysis/results/` (format angka Indonesia, maksimal 40 baris).
-- Analisis 10 ada di `analysis/10_oltp_vs_star/`: `oltp.sql` (Postgres), `star.sql` (DuckDB), dan `compare.py`, yang mengukur waktu (median 5 kali), menyimpan `EXPLAIN ANALYZE` kedua sisi, dan membandingkan hasil per kategori. Perlu OLTP yang diisi simulasi dengan seed yang sama dengan warehouse.
-- Temuan ditulis di `analysis/README.md`. Temuan yang bergantung pada pola yang *tidak* dimodelkan simulator (elastisitas harga, musim pengiriman, perbedaan pola antar cabang) dinyatakan sebagai noise, bukan dijelaskan secara karangan.
-- Analisis 9 memakai riwayat versi di staging, bukan marts, untuk merekonstruksi apa yang terlihat di laporan pagi. Ini contoh nilai lapisan raw append-only.
-- Dua kesalahan analisis ditemukan saat memeriksa hasil, dan dicatat di temuan:
-  - PO stok awal (Desember 2024) tercampur ke Desember 2025, karena pengelompokan memakai bulan tanpa tahun.
-  - Laju jual gudang dianggap nol di rekomendasi transfer, padahal gudang memasok semua toko.
+- One SQL file per analysis in `analysis/`. Each file may contain several queries; each query starts with a title comment. `analysis/run.py` runs them against DuckDB and writes markdown tables to `analysis/results/` (English number format, at most 40 rows).
+- Analysis 10 is in `analysis/10_oltp_vs_star/`: `oltp.sql` (Postgres), `star.sql` (DuckDB) and `compare.py`, which measures time (median of 5 runs), saves the `EXPLAIN ANALYZE` of both sides, and compares results per category. It needs an OLTP filled by a simulation with the same seed as the warehouse.
+- Findings are written in `analysis/README.md`. Findings that depend on patterns the simulator does *not* model (price elasticity, delivery seasonality, differences between branches) are stated as noise and not explained with invented reasons.
+- Analysis 9 uses the version history in staging, not the marts, to reconstruct what the morning report showed. This is an example of the value of an append-only raw layer.
+- Two analysis mistakes were found while checking the results, and are recorded in the findings:
+  - Opening-stock POs (December 2024) got mixed into December 2025, because the grouping used the month without the year.
+  - The warehouse's sales rate was treated as zero in the transfer recommendation, although the warehouse supplies all stores.
 
-## 9. Pengujian
+## 9. Testing
 
-- **Simulator**: pytest untuk invarian di bagian 5.
-- **dbt generic test**: `unique`, `not_null`, `relationships`, `accepted_values` di semua kunci dan kolom kategori.
-- **dbt singular test**:
-  - rekonsiliasi: jumlah baris, qty, dan net `fct_sales_line` per hari × cabang × status void = versi terakhir `sale_line` di staging (yang sendiri diuji sama dengan OLTP oleh pytest extract)
-  - stok: `fct_stock_daily` di hari terakhir = `stock_batch.qty_on_hand` terbaru
-  - ledger: jumlah kumulatif `fct_stock_movement` sampai akhir **setiap hari** = `fct_stock_daily` untuk setiap cabang × batch (dua sumber independen: baris transaksi vs riwayat state)
-  - SCD2: tidak ada interval yang tumpang tindih atau berlubang, tepat satu `is_current` per kunci natural
-  - harga di `fct_sales_line` = harga di versi `dim_product` yang dipilih (bukti join versi benar)
-  - tonggak PO konsisten (urut waktu, diterima ≤ dipesan, lunas hanya bila lengkap)
-  - setiap baris fakta mendapat tepat satu versi dimensi: `not_null` + `relationships` pada kunci dimensi, dan `unique` pada kunci fakta (fan-out join akan menggandakan baris)
-- **SQLFluff** untuk gaya SQL.
-- **CI** (GitHub Actions): Postgres sebagai service container, simulasi 60 hari, extract per hari, `dbt build`, pytest, sqlfluff.
+- **Simulator**: pytest for the invariants in section 5.
+- **dbt generic tests**: `unique`, `not_null`, `relationships`, `accepted_values` on all keys and categorical columns.
+- **dbt singular tests**:
+  - reconciliation: row count, qty and net of `fct_sales_line` per day × branch × void status = the latest version of `sale_line` in staging (which pytest in turn tests to equal the OLTP in the extract tests)
+  - stock: `fct_stock_daily` on the last day = the latest `stock_batch.qty_on_hand`
+  - ledger: the cumulative sum of `fct_stock_movement` up to the end of **every day** = `fct_stock_daily` for every branch × batch (two independent sources: transaction rows vs. state history)
+  - SCD2: no overlapping or gapped intervals, exactly one `is_current` per natural key
+  - the price in `fct_sales_line` = the price in the chosen `dim_product` version (proof that the version join is right)
+  - PO milestones are consistent (in time order, received ≤ ordered, paid only if complete)
+  - every fact row gets exactly one dimension version: `not_null` + `relationships` on dimension keys, and `unique` on fact keys (a fan-out join would duplicate rows)
+- **SQLFluff** for SQL style.
+- **CI** (GitHub Actions): Postgres as a service container, 60-day simulation, per-day extract, `dbt build`, pytest, sqlfluff.
 
-### Implementasi CI (fase 7)
+### CI implementation (phase 7)
 
-Workflow `.github/workflows/ci.yml` berjalan di setiap pull request dan push ke `main`. Satu job `build` menjalankan berurutan:
+The workflow `.github/workflows/ci.yml` runs on every pull request and every push to `main`. One `build` job runs, in order:
 
 1. `uv sync --locked`
-2. SQLFluff atas model, tes, macro, dan analisis
-3. skema OLTP + `oltp/smoke_test.sql` di Postgres 16 (service container)
-4. pytest, dengan database `pharmacy_test` terpisah
-5. simulasi 60 hari dengan extract harian
+2. SQLFluff over models, tests, macros and analysis
+3. the OLTP schema + `oltp/smoke_test.sql` on Postgres 16 (service container)
+4. pytest, with a separate `pharmacy_test` database
+5. a 60-day simulation with a daily extract
 6. `dbt build`
-7. uji incremental `scripts/check_incremental.py`, yang mengulang uji fase 5 secara otomatis: full refresh s.d. 80% batch, incremental untuk sisanya, lalu dibandingkan baris per baris dengan full refresh
-8. analisis 1–10
+7. the incremental test `scripts/check_incremental.py`, which repeats the phase 5 test automatically: full refresh up to 80% of batches, incremental for the rest, then a row-by-row comparison with a full refresh
+8. analyses 1–10
 9. `dbt docs generate --static`
 
-Job `deploy-docs` menerbitkan `static_index.html` ke GitHub Pages, hanya dari push ke `main`.
+The `deploy-docs` job publishes `static_index.html` to GitHub Pages, only from a push to `main`.
 
-Keputusan lint ada di `.sqlfluff`: dialek DuckDB, templater jinja dengan builtin dbt (tanpa koneksi warehouse), huruf kecil, `cast()` untuk konversi tipe. Aturan yang dimatikan beserta alasannya dicatat di file itu.
+The lint decisions are in `.sqlfluff`: DuckDB dialect, jinja templater with dbt builtins (no warehouse connection), lowercase, `cast()` for type conversion. Rules that are switched off are recorded in that file with the reasons.
 
-Saat menyiapkan CI ditemukan bahwa `ntile()` dan `order by` atas nilai seri membuat hasil analisis berubah antar run (DuckDB paralel). Semua analisis sekarang punya pemecah seri.
+While setting up CI it turned out that `ntile()` and `order by` on tied values made analysis results change between runs (parallel DuckDB). All analyses now have a tie-breaker.
 
-## 10. Kriteria selesai
+## 10. Done criteria
 
-- [x] `docker compose up` + satu perintah membangun semuanya dari nol: `uv run python scripts/build_all.py` (Docker Compose sendiri belum diuji di laptop pengembangan; CI memakai image `postgres:16` yang sama)
-- [x] Simulasi dengan seed yang sama menghasilkan warehouse yang identik (dua build 30 hari dari nol: sidik jari marts sama, `build_all.py --fingerprint`)
-- [x] Semua tes dbt dan pytest lulus di CI ([run 2026-12-18](https://github.com/imam-db/pharmacy-warehouse/actions/runs/50306237874))
-- [x] ERD OLTP, diagram star schema, bus matrix, dan pernyataan grain ada di dokumen ([erd-oltp](../erd-oltp.md), [star-schema](../star-schema.md), §7)
-- [x] 10 analisis di bagian 8 lengkap dengan hasil dan temuan
-- [x] dbt docs ter-deploy sebagai situs statis ([imam-db.github.io/pharmacy-warehouse](https://imam-db.github.io/pharmacy-warehouse/))
-- [x] README menjelaskan cerita proyek dan keputusan desainnya dalam ≤ 5 menit baca
+- [x] `docker compose up` + one command builds everything from scratch: `uv run python scripts/build_all.py` (Docker Compose itself has not been tried on the development laptop; CI uses the same `postgres:16` image)
+- [x] A simulation with the same seed produces an identical warehouse (two 30-day builds from scratch: same marts fingerprint, `build_all.py --fingerprint`)
+- [x] All dbt tests and pytest pass in CI ([run 2026-12-18](https://github.com/imam-db/pharmacy-warehouse/actions/runs/50306237874))
+- [x] OLTP ERD, star schema diagram, bus matrix and grain statements are in the docs ([erd-oltp](../erd-oltp.md), [star-schema](../star-schema.md), §7)
+- [x] The 10 analyses in section 8 are complete with results and findings
+- [x] dbt docs are deployed as a static site ([imam-db.github.io/pharmacy-warehouse](https://imam-db.github.io/pharmacy-warehouse/))
+- [x] The README explains the project story and its design decisions in ≤ 5 minutes of reading
 
-## 11. Di luar cakupan (untuk sekarang)
+## 11. Out of scope (for now)
 
-- Orkestrator (Airflow/Dagster): Makefile dan GitHub Actions sudah cukup untuk skala ini
-- CDC berbasis log (Debezium): dicatat sebagai pengembangan lanjutan
-- Dashboard BI interaktif
+- An orchestrator (Airflow/Dagster): a Makefile and GitHub Actions are enough at this scale
+- Log-based CDC (Debezium): noted as future work
+- An interactive BI dashboard

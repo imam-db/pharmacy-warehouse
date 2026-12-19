@@ -25,7 +25,7 @@
         ["PBF-06", 2, 215, 2.0, 2, 5.6, 2.7, 3.3, 4.1, 30.0],
         ["PBF-05", 4, 205, 4.0, 4, 4.9, 3.3, 7.8, 4.2, 30.0]
       ],
-      "title": "Lead time, keterlambatan dari janji, dan kurang kirim per supplier"
+      "title": "Lead time, lateness against the promise, and short shipments per supplier"
     },
     {
       "columns": [
@@ -50,7 +50,7 @@
         [11, "November", true, 105, 3.31, 17.1],
         [12, "Desember", true, 95, 3.27, 18.9]
       ],
-      "title": "Lead time dan keterlambatan per bulan pemesanan (musim hujan November–Maret)"
+      "title": "Lead time and lateness per order month (rainy season November–March)"
     }
   ]
 }

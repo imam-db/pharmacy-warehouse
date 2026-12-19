@@ -1,5 +1,5 @@
--- Kota dan provinsi.
--- Satu baris per versi (kunci, updated_at); is_latest = state terbaru.
+-- Cities and provinces.
+-- One row per version (key, updated_at); is_latest = latest state.
 with versions as (
     {{ raw_versions('city', 'city_id') }}
 )
