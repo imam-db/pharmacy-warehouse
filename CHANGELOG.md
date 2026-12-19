@@ -2,7 +2,7 @@
 
 | Date | PR | Change | Spec / ADR |
 | --- | --- | --- | --- |
-| 2026-12-19 | – | Repo translated to English: README, CLAUDE.md, CHANGELOG, spec, ADRs, roadmap, ERD, star schema, analysis findings, code comments and messages | [ADR 0006](docs/adr/0006-english-only.md) |
+| 2026-12-19 | [#3](https://github.com/imam-db/pharmacy-warehouse/pull/3) | Repo translated to English: README, CLAUDE.md, CHANGELOG, spec, ADRs, roadmap, ERD, star schema, analysis findings, code comments and messages | [ADR 0006](docs/adr/0006-english-only.md) |
 | 2026-12-18 | – | Pushes to `main` and pull requests trigger CI again; the "Not done yet" note is closed | – |
 | 2026-12-18 | [#2](https://github.com/imam-db/pharmacy-warehouse/pull/2) | Phase 9: JSON export for the warehouse.vvizh.com site (contract v1); English meta on the marts models | [site spec §5](https://github.com/imam-db/vvizh-warehouse/blob/main/docs/specs/warehouse-site.md) |
 | 2026-12-18 | – | `CLAUDE.md`: Structure section updated (no longer a plan; added `scripts/`, CI, `docs/`) | – |
