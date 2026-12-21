@@ -14,6 +14,7 @@ Data engineering showcase: the OLTP of a fictional pharmacy chain (Postgres) →
 - `uv run python scripts/check_incremental.py` — test incremental vs. full refresh of fct_sales_line (rewrites the DuckDB warehouse)
 - `uv run python analysis/run.py [NN ...]` — run analyses 1–9 and write `analysis/results/`; analysis 10: `analysis/10_oltp_vs_star/compare.py` (needs an OLTP filled with a simulation of the same seed)
 - `uv run python scripts/export_site.py [--seed S]` — write `export/case.json` and the assets for the warehouse.vvizh.com site (after the dbt build and analyses 1–10; the JSON analysis results are written by `analysis/run.py` and `compare.py`)
+- `uv run python scripts/export_marts.py [--source …] [--out …]` — write `data/pharmacy-marts.duckdb`, the marts schema only, and print its size and SHA-256 (ADR 0007); publishing it as a release is asked first
 - `uv run pytest` — unit tests; integration tests run when env `PHARMACY_TEST_DSN` is set (the schema in that database is reset)
 - The owner's laptop has no Docker, but it has local Postgres 14 and 18 in `C:\Program Files\PostgreSQL`. For tests, create a temporary cluster with `initdb` in a temp folder on another port; do not use the owner's cluster.
 
