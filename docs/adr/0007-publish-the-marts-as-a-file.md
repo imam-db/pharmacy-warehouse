@@ -1,6 +1,6 @@
 # 0007. Publish the marts as a DuckDB file
 
-- Status: Proposed (waits for the owner)
+- Status: Accepted
 - Date: 2026-12-21
 
 ## Context
