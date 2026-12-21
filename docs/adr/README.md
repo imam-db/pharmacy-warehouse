@@ -10,3 +10,4 @@ Notes on **why** big decisions were made. An accepted ADR is not edited; if a de
 | [0004](0004-append-only-raw-and-scd2-from-raw.md) | Append-only raw layer, and SCD2 built from the raw history | Accepted | 2026-12-17 |
 | [0005](0005-key-and-dimension-range-conventions.md) | Key and dimension time-range conventions | Accepted | 2026-12-17 |
 | [0006](0006-english-only.md) | Code, docs and commit messages in English | Accepted | 2026-12-19 |
+| [0007](0007-publish-the-marts-as-a-file.md) | Publish the marts as a DuckDB file | Proposed | 2026-12-21 |
